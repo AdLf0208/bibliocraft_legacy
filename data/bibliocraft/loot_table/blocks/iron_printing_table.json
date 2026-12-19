@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bibliocraft:iron_printing_table"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "bibliocraft:blocks/iron_printing_table"
+}

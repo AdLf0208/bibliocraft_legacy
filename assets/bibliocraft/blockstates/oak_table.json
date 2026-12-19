@@ -1,0 +1,118 @@
+{
+  "variants": {
+    "facing=north,type=none": {
+      "model": "bibliocraft:block/wood/oak/table/none",
+      "uvlock": true
+    },
+    "facing=north,type=one": {
+      "model": "bibliocraft:block/wood/oak/table/one",
+      "uvlock": true
+    },
+    "facing=north,type=straight": {
+      "model": "bibliocraft:block/wood/oak/table/straight",
+      "uvlock": true
+    },
+    "facing=north,type=curve": {
+      "model": "bibliocraft:block/wood/oak/table/curve",
+      "uvlock": true
+    },
+    "facing=north,type=three": {
+      "model": "bibliocraft:block/wood/oak/table/three",
+      "uvlock": true
+    },
+    "facing=north,type=all": {
+      "model": "bibliocraft:block/wood/oak/table/all",
+      "uvlock": true
+    },
+    "facing=east,type=none": {
+      "model": "bibliocraft:block/wood/oak/table/none",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=east,type=one": {
+      "model": "bibliocraft:block/wood/oak/table/one",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=east,type=straight": {
+      "model": "bibliocraft:block/wood/oak/table/straight",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=east,type=curve": {
+      "model": "bibliocraft:block/wood/oak/table/curve",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=east,type=three": {
+      "model": "bibliocraft:block/wood/oak/table/three",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=east,type=all": {
+      "model": "bibliocraft:block/wood/oak/table/all",
+      "uvlock": true,
+      "y": 90
+    },
+    "facing=south,type=none": {
+      "model": "bibliocraft:block/wood/oak/table/none",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=south,type=one": {
+      "model": "bibliocraft:block/wood/oak/table/one",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=south,type=straight": {
+      "model": "bibliocraft:block/wood/oak/table/straight",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=south,type=curve": {
+      "model": "bibliocraft:block/wood/oak/table/curve",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=south,type=three": {
+      "model": "bibliocraft:block/wood/oak/table/three",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=south,type=all": {
+      "model": "bibliocraft:block/wood/oak/table/all",
+      "uvlock": true,
+      "y": 180
+    },
+    "facing=west,type=none": {
+      "model": "bibliocraft:block/wood/oak/table/none",
+      "uvlock": true,
+      "y": 270
+    },
+    "facing=west,type=one": {
+      "model": "bibliocraft:block/wood/oak/table/one",
+      "uvlock": true,
+      "y": 270
+    },
+    "facing=west,type=straight": {
+      "model": "bibliocraft:block/wood/oak/table/straight",
+      "uvlock": true,
+      "y": 270
+    },
+    "facing=west,type=curve": {
+      "model": "bibliocraft:block/wood/oak/table/curve",
+      "uvlock": true,
+      "y": 270
+    },
+    "facing=west,type=three": {
+      "model": "bibliocraft:block/wood/oak/table/three",
+      "uvlock": true,
+      "y": 270
+    },
+    "facing=west,type=all": {
+      "model": "bibliocraft:block/wood/oak/table/all",
+      "uvlock": true,
+      "y": 270
+    }
+  }
+}

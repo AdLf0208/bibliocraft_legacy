@@ -8,10 +8,12 @@
 //! in [`runtime`] (pure, `cargo test`) and the game glue — the two block entities, their Parts,
 //! the comparator cache and the dropped-contents payload — is in [`support`].
 use mod_api::{
-    self, Flow, Hooks, HostSide, LevelTickPostEvent, Registrar, RegistrationContext,
-    RightClickBlockEvent,
+    self, Flow, Hooks, HostSide, LevelTickPostEvent, PlayLevelSoundAtPositionEvent,
+    PlayerContainerCloseEvent, PlayerContainerOpenEvent, RegisterCommandsEvent, Registrar,
+    RegistrationContext, RightClickBlockEvent, RunModCommandEvent, ServerHost,
 };
 
+pub mod printing;
 pub mod runtime;
 pub mod support;
 
@@ -39,6 +41,60 @@ impl Hooks for Mod {
     /// changed to read it again (`Level.updateNeighbourForOutputSignal`).
     fn level_tick_post(&self, host: HostSide<'_>, event: &mut LevelTickPostEvent) {
         support::level_tick_post(host, event);
+    }
+
+    /// `/bibliocraft bell`, `/bibliocraft clock` and `/bibliocraft typewriter` -
+    /// the readouts' registrations.
+    fn register_commands(&self, _host: &mut dyn ServerHost, event: &mut RegisterCommandsEvent<'_>) {
+        support::declare_bell_command(event);
+        support::declare_clock_command(event);
+        support::declare_typewriter_command(event);
+    }
+
+    /// Answer the readout commands.
+    fn run_mod_command(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut RunModCommandEvent<'_>,
+    ) -> Flow {
+        let flow = support::run_bell_command(host, event);
+        if !matches!(flow, Flow::Continue) {
+            return flow;
+        }
+        let flow = support::run_clock_command(host, event);
+        if !matches!(flow, Flow::Continue) {
+            return flow;
+        }
+        support::run_typewriter_command(host, event)
+    }
+
+    /// A cookie jar's menu opened: write its `open` state (`CookieJarBlockEntity`'s
+    /// opener counter).
+    fn player_container_open(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut PlayerContainerOpenEvent<'_>,
+    ) {
+        support::player_container_open(host, event);
+    }
+
+    /// A cookie jar's menu closed: clear its `open` state once the last opener leaves.
+    fn player_container_close(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut PlayerContainerCloseEvent<'_>,
+    ) {
+        support::player_container_close(host, event);
+    }
+
+    /// Count this mod's own desk-bell rings as they go out (the sensor the
+    /// readout reads back; it never alters a sound).
+    fn play_level_sound_at_position(
+        &self,
+        host: HostSide<'_>,
+        event: &mut PlayLevelSoundAtPositionEvent<'_>,
+    ) -> Flow {
+        support::play_level_sound_at_position(host, event)
     }
 }
 

@@ -9,7 +9,7 @@
 #
 # Cargo's name and version are not the mod's identity: horizon-mod.toml is.
 name = "bibliocraft"
-version = "0.2.3"
+version = "0.2.19"
 edition = "2024"
 license = "MIT"
 description = "Bibliocraft Legacy's plain furniture slice for Horizon: bookcase, shelf, seat and desk bell"

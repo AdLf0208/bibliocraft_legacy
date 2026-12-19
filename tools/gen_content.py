@@ -1,32 +1,42 @@
 #!/usr/bin/env python3
-"""Generate the Bibliocraft Legacy content tree (slices 1 and 2) from upstream.
+"""Generate the Bibliocraft Legacy content tree from upstream.
 
-Slice 1 is four plain furniture blocks:
+The port carries four wooden families in every wood type:
 
-- `bibliocraft:oak_bookcase` and `bibliocraft:oak_shelf` (facing + waterlogged,
-  8 states each) on the `minecraft:white_glazed_terracotta` template, whose placement
-  (`getHorizontalDirection().getOpposite()`) is upstream `BCFacingBlock`'s;
-- `bibliocraft:black_oak_seat` (occupied + waterlogged, 4 states) and
-  `bibliocraft:desk_bell` (waterlogged, 2 states) on the
-  `minecraft:mangrove_roots` template, which supplies waterlogging only.
+- the **bookcase** (`<wood>_bookcase`, facing + waterlogged, 8 states) and the
+  **shelf** (`<wood>_shelf`, the same states) on the `minecraft:white_glazed_terracotta`
+  template, whose placement (`getHorizontalDirection().getOpposite()`) is upstream
+  `BCFacingBlock`'s;
+- the **table** (`<wood>_table`, facing + waterlogged + the declared `type`
+  connection enum, 48 states), whose outline and collision are one
+  `type` × `facing` table (`TableBlock.getShape` is both in vanilla);
+- the **seat** (`<colour>_<wood>_seat`, occupied + waterlogged on the
+  `minecraft:oak_log` template, 12 states), one per seat colour and wood type
+  (16 colours x 12 woods; `BCBlocks.SEAT` is a `Nested` holder over both).
 
-Slice 2 makes the two wood blocks storage: the bookcase a 16-slot, book-only
-block entity whose redstone books answer a comparator, the shelf a plain 4-slot
-one; both open a content menu (`horizon/menu/*.json`) and keep their contents
-when broken. It also carries the `redstone_book` item (upstream's
-`RedstoneBookItem`, the comparator's trigger) with its shapeless recipe.
+Upstream registers each family once per wood type
+(`BCEventHandler.registerBibliocraftWoodTypes`, the 12 vanilla wood types in its
+own order) and the seat once per colour and wood type (`BCBlocks.SEAT`). The
+bookcase is a 16-slot, book-only block entity whose redstone books answer a
+comparator, the shelf a plain 4-slot one; both open a content menu
+(`horizon/menu/*.json`). The table's two slots (display + wool cloth) spill when
+broken. The `redstone_book` item is upstream's `RedstoneBookItem`, the
+comparator's trigger, with its shapeless recipe. The desk bell's ring (use +
+redstone) rides with its MIT sounds.
 
-Still deferred: the seat entity, the desk bell's sound and redstone answers,
-and the bookcase's enchanting-table bonus (its hook is not dispatched at the
-SDK pin). Models are the upstream MIT assets, adapted to 26.3: the
-bookcase/shelf/seat models reference vanilla plank/wool textures, so the port
-ships no textures of its own.
+Still deferred: the seat entity (mounting a declared general entity is refused
+at the pin), the table's click-to-swap display and cloth model tint, the
+bookcase's enchanting-table filled count (its hook's counting yields 0 in a real
+launch at the pin), and the rest of the furniture.
+Models are the upstream MIT assets, adapted to 26.3: they reference vanilla
+plank/wool/candle textures, and the fancy lantern templates reference the mod's
+own MIT `fancy_lantern_glass` texture, which is the port's only carried texture.
 
 Usage:
     python3 tools/gen_content.py --upstream ../_shared/upstream/bibliocraft
 
 Since 0.2.0 (the SDK package) the tool writes the package root's `assets/` and
-`data/`; the upstream checkout was deleted after the findings were recorded, so
+`data/`; the upstream checkout is deleted after the findings are recorded, so
 re-running it needs a fresh `git clone --depth 1` of the repository first.
 """
 
@@ -46,6 +56,22 @@ BOOKCASE_NORTH = [
     [0.0, 0.0, 0.5, 0.0625, 1.0, 0.9375],
 ]
 SHELF_NORTH = [[0.0, 0.0, 0.5, 1.0, 1.0, 1.0]]
+# The potion shelf's north-facing boxes (`PotionShelfBlock.NORTH_SHAPE`): the
+# back panel and the two feet.
+POTION_SHELF_NORTH = [
+    [0.0, 0.0625, 0.75, 1.0, 1.0, 1.0],
+    [0.0, 0.0, 0.75, 0.0625, 0.0625, 1.0],
+    [0.9375, 0.0, 0.75, 1.0, 0.0625, 1.0],
+]
+# The cookie jar (`CookieJarBlock`): the body and neck always, the lid only
+# while closed.
+COOKIE_JAR_OPEN_BOXES = [
+    [0.125, 0.0, 0.125, 0.875, 0.625, 0.875],
+    [0.25, 0.625, 0.25, 0.75, 0.75, 0.75],
+]
+COOKIE_JAR_CLOSED_BOXES = COOKIE_JAR_OPEN_BOXES + [
+    [0.1875, 0.75, 0.1875, 0.8125, 0.875, 0.8125]
+]
 SEAT_BOXES = [
     [0.0625, 0.625, 0.0625, 0.9375, 0.8125, 0.9375],
     [0.125, 0.8125, 0.125, 0.875, 0.875, 0.875],
@@ -68,6 +94,278 @@ DESK_BELL_BOXES = [
     [0.484375, 0.15625, 0.484375, 0.515625, 0.171875, 0.515625],
     [0.46875, 0.171875, 0.46875, 0.53125, 0.203125, 0.53125],
 ]
+# The dinner plate's fixed fifteen boxes (`DinnerPlateBlock.SHAPE`): the plate
+# and its rim.
+DINNER_PLATE_BOXES = [
+    [0.25, 0.0, 0.3125, 0.75, 0.0625, 0.6875],
+    [0.1875, 0.0, 0.375, 0.25, 0.0625, 0.625],
+    [0.75, 0.0, 0.375, 0.8125, 0.0625, 0.625],
+    [0.71875, 0.03125, 0.34375, 0.78125, 0.09375, 0.65625],
+    [0.34375, 0.03125, 0.21875, 0.65625, 0.09375, 0.28125],
+    [0.21875, 0.03125, 0.34375, 0.28125, 0.09375, 0.65625],
+    [0.34375, 0.03125, 0.71875, 0.65625, 0.09375, 0.78125],
+    [0.28125, 0.03125, 0.28125, 0.40625, 0.09375, 0.34375],
+    [0.28125, 0.03125, 0.34375, 0.34375, 0.09375, 0.40625],
+    [0.59375, 0.03125, 0.28125, 0.71875, 0.09375, 0.34375],
+    [0.65625, 0.03125, 0.34375, 0.71875, 0.09375, 0.40625],
+    [0.59375, 0.03125, 0.65625, 0.71875, 0.09375, 0.71875],
+    [0.65625, 0.03125, 0.59375, 0.71875, 0.09375, 0.65625],
+    [0.28125, 0.03125, 0.65625, 0.40625, 0.09375, 0.71875],
+    [0.28125, 0.03125, 0.59375, 0.34375, 0.09375, 0.65625],
+]
+# The sword pedestal's north/south boxes (`SwordPedestalBlock.Z_SHAPE`): the
+# four stepped plinth slabs; east/west is the same set turned a quarter.
+SWORD_PEDESTAL_Z = [
+    [0.0, 0.0, 0.25, 1.0, 0.0625, 0.75],
+    [0.0625, 0.0625, 0.25, 0.9375, 0.125, 0.75],
+    [0.125, 0.125, 0.25, 0.875, 0.1875, 0.75],
+    [0.1875, 0.1875, 0.25, 0.8125, 0.25, 0.75],
+]
+
+# The clock family: `FancyClockBlock.X_SHAPE` (east/west; north/south is it
+# turned), `WallFancyClockBlock.NORTH_SHAPE`, and `GrandfatherClockBlock`'s
+# upper and lower X boxes. The port's runtime carries the same sets.
+CLOCK_FANCY_X = [
+    [0.25, 0.0, 0.25, 0.75, 0.0625, 0.75],
+    [0.3125, 0.0625, 0.25, 0.6875, 0.875, 0.75],
+    [0.3125, 0.875, 0.25, 0.375, 0.9375, 0.3125],
+    [0.3125, 0.875, 0.4375, 0.375, 0.9375, 0.5625],
+    [0.3125, 0.875, 0.6875, 0.375, 0.9375, 0.75],
+    [0.625, 0.875, 0.25, 0.6875, 0.9375, 0.3125],
+    [0.625, 0.875, 0.4375, 0.6875, 0.9375, 0.5625],
+    [0.625, 0.875, 0.6875, 0.6875, 0.9375, 0.75],
+]
+CLOCK_WALL_NORTH = [
+    [0.25, 0.0625, 0.625, 0.75, 0.875, 1.0],
+    [0.25, 0.875, 0.625, 0.3125, 0.9375, 0.6875],
+    [0.4375, 0.875, 0.625, 0.5625, 0.9375, 0.6875],
+    [0.6875, 0.875, 0.625, 0.75, 0.9375, 0.6875],
+    [0.25, 0.875, 0.9375, 0.3125, 0.9375, 1.0],
+    [0.4375, 0.875, 0.9375, 0.5625, 0.9375, 1.0],
+    [0.6875, 0.875, 0.9375, 0.75, 0.9375, 1.0],
+]
+CLOCK_GRANDFATHER_TOP_X = [
+    [0.3125, 0.0, 0.25, 0.6875, 0.875, 0.75],
+    [0.3125, 0.875, 0.25, 0.375, 0.9375, 0.3125],
+    [0.3125, 0.875, 0.4375, 0.375, 0.9375, 0.5625],
+    [0.3125, 0.875, 0.6875, 0.375, 0.9375, 0.75],
+    [0.625, 0.875, 0.25, 0.6875, 0.9375, 0.3125],
+    [0.625, 0.875, 0.4375, 0.6875, 0.9375, 0.5625],
+    [0.625, 0.875, 0.6875, 0.6875, 0.9375, 0.75],
+]
+CLOCK_GRANDFATHER_BOTTOM_X = [
+    [0.3125, 0.0625, 0.25, 0.6875, 1.0, 0.75],
+    [0.3125, 0.0, 0.25, 0.4375, 0.0625, 0.375],
+    [0.3125, 0.0, 0.625, 0.4375, 0.0625, 0.75],
+    [0.5625, 0.0, 0.25, 0.6875, 0.0625, 0.375],
+    [0.5625, 0.0, 0.625, 0.6875, 0.0625, 0.75],
+]
+
+TABLE_NONE_BOXES = [
+    [0.0625, 0.875, 0.0, 0.9375, 1.0, 1.0],
+    [0.0, 0.875, 0.0625, 0.0625, 1.0, 0.9375],
+    [0.9375, 0.875, 0.0625, 1.0, 1.0, 0.9375],
+    [0.4375, 0.0625, 0.4375, 0.5625, 0.875, 0.5625],
+    [0.0625, 0.0, 0.4375, 0.3125, 0.09375, 0.5625],
+    [0.1875, 0.09375, 0.4375, 0.4375, 0.1875, 0.5625],
+    [0.6875, 0.0, 0.4375, 0.9375, 0.09375, 0.5625],
+    [0.5625, 0.09375, 0.4375, 0.8125, 0.1875, 0.5625],
+    [0.4375, 0.0, 0.0625, 0.5625, 0.09375, 0.3125],
+    [0.4375, 0.09375, 0.1875, 0.5625, 0.1875, 0.4375],
+    [0.4375, 0.0, 0.6875, 0.5625, 0.09375, 0.9375],
+    [0.4375, 0.09375, 0.5625, 0.5625, 0.1875, 0.8125],
+]
+TABLE_ONE_NORTH = [
+    [0.0, 0.875, 0.0, 1.0, 1.0, 0.9375],
+    [0.0625, 0.875, 0.9375, 0.9375, 1.0, 1.0],
+    [0.1875, 0.1875, 0.6875, 0.3125, 0.875, 0.8125],
+    [0.21875, 0.125, 0.71875, 0.28125, 0.1875, 0.78125],
+    [0.1875, 0.0, 0.6875, 0.3125, 0.125, 0.8125],
+    [0.6875, 0.1875, 0.6875, 0.8125, 0.875, 0.8125],
+    [0.71875, 0.125, 0.71875, 0.78125, 0.1875, 0.78125],
+    [0.6875, 0.0, 0.6875, 0.8125, 0.125, 0.8125],
+]
+TABLE_CURVE_NORTH = [
+    [0.0, 0.875, 0.0, 1.0, 1.0, 0.9375],
+    [0.0, 0.875, 0.9375, 0.9375, 1.0, 1.0],
+    [0.6875, 0.1875, 0.6875, 0.8125, 0.875, 0.8125],
+    [0.71875, 0.125, 0.71875, 0.78125, 0.1875, 0.78125],
+    [0.6875, 0.0, 0.6875, 0.8125, 0.125, 0.8125],
+]
+TABLE_TYPES = ["none", "one", "straight", "curve", "three", "all"]
+TABLE_SLAB = [[0.0, 0.875, 0.0, 1.0, 1.0, 1.0]]
+
+# The fancy lamps (`FancyLampBlock.java`): three mounting types, each with its own
+# north-facing box set - 8 standing, 12 hanging, 7 wall.
+LAMP_TYPES = ["standing", "hanging", "wall"]
+LAMP_STANDING_NORTH = [
+    [0.3125, 0.0, 0.34375, 0.6875, 0.0625, 0.71875],
+    [0.375, 0.0625, 0.40625, 0.625, 0.125, 0.65625],
+    [0.4375, 0.125, 0.46875, 0.5625, 0.25, 0.59375],
+    [0.46875, 0.25, 0.5, 0.53125, 0.89375, 0.75],
+    [0.125, 0.71875, 0.0625, 0.875, 0.9375, 0.5],
+    [0.125, 0.71875, 0.0, 0.875, 0.875, 0.0625],
+    [0.125, 0.65625, 0.0, 0.875, 0.71875, 0.4375],
+    [0.125, 0.59375, 0.0, 0.875, 0.65625, 0.21875],
+]
+LAMP_HANGING_NORTH = [
+    [0.3125, 0.9375, 0.3125, 0.6875, 1.0, 0.6875],
+    [0.375, 0.875, 0.375, 0.625, 0.9375, 0.625],
+    [0.4375, 0.75, 0.4375, 0.5625, 0.875, 0.5625],
+    [0.46875, 0.28125, 0.46875, 0.53125, 0.75, 0.53125],
+    [0.125, 0.1875, 0.0625, 0.875, 0.40625, 0.5],
+    [0.125, 0.1875, 0.0, 0.875, 0.34375, 0.0625],
+    [0.125, 0.125, 0.0, 0.875, 0.1875, 0.4375],
+    [0.125, 0.0625, 0.0, 0.875, 0.125, 0.21875],
+    [0.125, 0.1875, 0.5, 0.875, 0.40625, 0.9375],
+    [0.125, 0.1875, 0.9375, 0.875, 0.34375, 1.0],
+    [0.125, 0.125, 0.5625, 0.875, 0.1875, 1.0],
+    [0.125, 0.0625, 0.78125, 0.875, 0.125, 1.0],
+]
+LAMP_WALL_NORTH = [
+    [0.4375, 0.09375, 0.9375, 0.5625, 0.34375, 1.0],
+    [0.46875, 0.14375, 0.875, 0.53125, 0.26875, 0.9375],
+    [0.46875, 0.2375, 0.5, 0.53125, 0.3625, 0.9375],
+    [0.125, 0.1875, 0.0625, 0.875, 0.40625, 0.5],
+    [0.125, 0.1875, 0.0, 0.875, 0.34375, 0.0625],
+    [0.125, 0.125, 0.0, 0.875, 0.1875, 0.4375],
+    [0.125, 0.0625, 0.0, 0.875, 0.125, 0.21875],
+]
+
+# The fancy lanterns (`FancyLanternBlock.java`): its own box sets - 9 standing,
+# 10 hanging (standing + the ceiling rod), 12 wall (standing + 3 wall boxes).
+LANTERN_STANDING_NORTH = [
+    [0.25, 0.0, 0.25, 0.75, 0.0625, 0.75],
+    [0.3125, 0.0625, 0.3125, 0.375, 0.625, 0.375],
+    [0.625, 0.0625, 0.3125, 0.6875, 0.625, 0.375],
+    [0.3125, 0.0625, 0.625, 0.375, 0.625, 0.6875],
+    [0.625, 0.0625, 0.625, 0.6875, 0.625, 0.6875],
+    [0.34375, 0.0625, 0.34375, 0.65625, 0.625, 0.65625],
+    [0.25, 0.625, 0.25, 0.75, 0.6875, 0.75],
+    [0.3125, 0.6875, 0.3125, 0.6875, 0.75, 0.6875],
+    [0.375, 0.75, 0.375, 0.625, 0.8125, 0.625],
+]
+LANTERN_HANGING_NORTH = LANTERN_STANDING_NORTH + [
+    [0.40625, 0.8125, 0.40625, 0.59375, 1.0, 0.59375],
+]
+LANTERN_WALL_NORTH = LANTERN_STANDING_NORTH + [
+    [0.4375, 0.65625, 0.9375, 0.5625, 0.90625, 1.0],
+    [0.46875, 0.70625, 0.875, 0.53125, 0.83125, 0.9375],
+    [0.46875, 0.8125, 0.46875, 0.53125, 0.925, 0.9375],
+]
+
+# The display cases (`DisplayCaseBlock`/`WallDisplayCaseBlock`): the floor form
+# is a half-height case whose shape depends on the facing's axis, the wall form
+# one full-height box rotated per facing. The four generated model kinds per
+# colour and wood are shared by the floor and wall blockstates.
+DISPLAY_CASE_Z = [0.0625, 0.0, 0.0, 0.9375, 0.5, 1.0]
+WALL_DISPLAY_CASE_NORTH = [0.0625, 0.0, 0.5, 0.9375, 1.0, 1.0]
+DISPLAY_CASE_MODEL_KINDS = [
+    "display_case_closed",
+    "display_case_open",
+    "wall_display_case_closed",
+    "wall_display_case_open",
+]
+# The disc rack (`DiscRackBlock`/`WallDiscRackBlock`): the floor form's shape
+# depends on the facing's axis, the wall form is one box pair rotated per facing.
+DISC_RACK_Z = [
+    [0.3125, 0.0, 0.1875, 0.6875, 0.0625, 0.8125],
+    [0.375, 0.0625, 0.203125, 0.625, 0.25, 0.796875],
+]
+WALL_DISC_RACK_NORTH = [
+    [0.3125, 0.1875, 0.9375, 0.6875, 0.8125, 1.0],
+    [0.375, 0.203125, 0.75, 0.625, 0.796875, 0.9375],
+]
+# Every vanilla music disc at 26.3 (the items/ definitions), the contents of
+# the convention tag `c:music_discs` the pack does not ship.
+MUSIC_DISCS = [
+    "11",
+    "13",
+    "5",
+    "blocks",
+    "bounce",
+    "cat",
+    "chirp",
+    "creator",
+    "creator_music_box",
+    "far",
+    "lava_chicken",
+    "mall",
+    "mellohi",
+    "otherside",
+    "pigstep",
+    "precipice",
+    "relic",
+    "stal",
+    "strad",
+    "tears",
+    "wait",
+    "ward",
+]
+
+# Upstream's wood registration order (`BCEventHandler.registerBibliocraftWoodTypes`):
+# the 12 vanilla wood types, in that order.
+WOODS = [
+    "oak",
+    "spruce",
+    "birch",
+    "jungle",
+    "acacia",
+    "dark_oak",
+    "crimson",
+    "warped",
+    "mangrove",
+    "bamboo",
+    "cherry",
+    "pale_oak",
+]
+# Every seat colour, in vanilla `DyeColor` order (`BCBlocks.SEAT` is a `Nested`
+# holder over the wood types and `List.of(DyeColor.values())`).
+SEAT_COLOURS = [
+    "white",
+    "orange",
+    "magenta",
+    "light_blue",
+    "yellow",
+    "lime",
+    "pink",
+    "gray",
+    "light_gray",
+    "cyan",
+    "purple",
+    "blue",
+    "brown",
+    "green",
+    "red",
+    "black",
+]
+# The two metals a fancy lamp is made in (`BCBlocks.FANCY_GOLD_LAMP`/`FANCY_IRON_LAMP`).
+LAMP_METALS = ["gold", "iron"]
+# The two metals a fancy lantern is made in
+# (`BCBlocks.FANCY_GOLD_LANTERN`/`FANCY_IRON_LANTERN`).
+LANTERN_METALS = ["gold", "iron"]
+
+# The typewriter's outline and collision shapes, north facing
+# (`TypewriterBlock.getShape`/`getCollisionShape`).
+TYPEWRITER_SHAPE_NORTH = [
+    [0.125, 0.0, 0.125, 0.875, 0.125, 0.875],
+    [0.125, 0.125, 0.21875, 0.875, 0.15625, 0.875],
+    [0.125, 0.15625, 0.3125, 0.875, 0.1875, 0.875],
+    [0.125, 0.1875, 0.40625, 0.875, 0.21875, 0.875],
+    [0.125, 0.21875, 0.5, 0.25, 0.375, 0.6875],
+    [0.75, 0.21875, 0.5, 0.875, 0.375, 0.6875],
+    [0.125, 0.21875, 0.6875, 0.875, 0.375, 0.875],
+    [0.125, 0.375, 0.6875, 0.25, 0.5625, 0.875],
+    [0.75, 0.375, 0.6875, 0.875, 0.5625, 0.875],
+    [0.25, 0.375, 0.84375, 0.75, 0.5625, 0.875],
+    [0.0625, 0.40625, 0.71875, 0.9375, 0.53125, 0.84375],
+]
+TYPEWRITER_COLLISION_NORTH = [
+    [0.125, 0.0, 0.125, 0.875, 0.15625, 0.875],
+    [0.125, 0.15625, 0.3125, 0.875, 0.21875, 0.875],
+    [0.125, 0.21875, 0.5, 0.875, 0.375, 0.875],
+    [0.0625, 0.375, 0.6875, 0.9375, 0.5625, 0.875],
+]
 
 FACINGS = ["north", "east", "south", "west"]
 ROTATION = {"north": 0, "east": 90, "south": 180, "west": 270}
@@ -88,6 +386,104 @@ def facing_boxes(north: list[list[float]]) -> dict[str, list[list[float]]]:
     }
 
 
+def disc_rack_shapes() -> dict:
+    """The floor disc rack's `facing` table (`DiscRackBlock.getShape`).
+
+    It reads the facing's axis: the Z boxes on north/south, the same boxes
+    turned one quarter on east/west.
+    """
+    return {
+        "property": "facing",
+        "values": {
+            facing: [rotate_y(box, (ROTATION[facing] // 90) % 2) for box in DISC_RACK_Z]
+            for facing in FACINGS
+        },
+    }
+
+
+def wall_disc_rack_shapes() -> dict:
+    """The wall disc rack's `facing` table (`WallDiscRackBlock.getShape`): the
+    north box pair rotated per facing."""
+    return {"property": "facing", "values": facing_boxes(WALL_DISC_RACK_NORTH)}
+
+
+def axis_turned(x_boxes: list[list[float]], facing: str) -> list[list[float]]:
+    """The X-axis box set for `facing`: as it is on east/west, a quarter turn
+    on north/south (the axis rule `FancyClockBlock`/`GrandfatherClockBlock` use)."""
+    return [rotate_y(box, (ROTATION[facing] // 90 + 1) % 2) for box in x_boxes]
+
+
+def fancy_clock_shapes() -> dict:
+    """The fancy clock's `facing` table (`FancyClockBlock.getShape`)."""
+    return {
+        "property": "facing",
+        "values": {facing: axis_turned(CLOCK_FANCY_X, facing) for facing in FACINGS},
+    }
+
+
+def wall_clock_shapes() -> dict:
+    """The wall clock's `facing` table (`WallFancyClockBlock.getShape`)."""
+    return {"property": "facing", "values": facing_boxes(CLOCK_WALL_NORTH)}
+
+
+def grandfather_clock_shapes() -> dict:
+    """The grandfather clock's `half` x `facing` table
+    (`GrandfatherClockBlock.getShape`): the top's boxes on the upper half,
+    the case's on the lower, each turned by the facing's axis."""
+    values = {}
+    for half, x_boxes in (
+        ("lower", CLOCK_GRANDFATHER_BOTTOM_X),
+        ("upper", CLOCK_GRANDFATHER_TOP_X),
+    ):
+        for facing in FACINGS:
+            values[f"{half},{facing}"] = axis_turned(x_boxes, facing)
+    return {"properties": ["half", "facing"], "values": values}
+
+
+def table_shapes() -> dict:
+    """The table's `type` × `facing` shape table (`TableBlock.getShape`).
+
+    Straight/three/all are the bare slab at every facing; none is the
+    four-legged table; one/curve rotate their north boxes by facing.
+    The same table serves as outline and as collision (upstream's
+    `getShape` is both).
+    """
+    shapes = {}
+    for facing in FACINGS:
+        quarters = ROTATION[facing] // 90
+        by_type = {
+            "none": TABLE_NONE_BOXES,
+            "one": [rotate_y(box, quarters) for box in TABLE_ONE_NORTH],
+            "straight": TABLE_SLAB,
+            "curve": [rotate_y(box, quarters) for box in TABLE_CURVE_NORTH],
+            "three": TABLE_SLAB,
+            "all": TABLE_SLAB,
+        }
+        for kind, boxes in by_type.items():
+            shapes[f"{kind},{facing}"] = boxes
+    return {"properties": ["type", "facing"], "values": shapes}
+
+
+# The printing table's north/south boxes (`PrintingTableBlock.Z_SHAPE`): the
+# table top and the four rim strips; east/west is the same set turned a quarter.
+PRINTING_TABLE_Z = [
+    [0.0, 0.0, 0.0, 1.0, 0.9375, 1.0],
+    [0.0, 0.9375, 0.0, 0.0625, 1.0, 1.0],
+    [0.1875, 0.9375, 0.0, 0.25, 1.0, 1.0],
+    [0.75, 0.9375, 0.0, 0.8125, 1.0, 1.0],
+    [0.9375, 0.9375, 0.0, 1.0, 1.0, 1.0],
+]
+
+
+def printing_table_shapes() -> dict:
+    return {
+        "north": PRINTING_TABLE_Z,
+        "south": PRINTING_TABLE_Z,
+        "east": [rotate_y(box, 1) for box in PRINTING_TABLE_Z],
+        "west": [rotate_y(box, 1) for box in PRINTING_TABLE_Z],
+    }
+
+
 def write(path: Path, value) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if isinstance(value, str):
@@ -101,6 +497,133 @@ def copy_file(source: Path, target: Path) -> None:
         raise SystemExit(f"missing upstream file: {source}")
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, target)
+
+
+def wood_family_ids(family: str) -> list[str]:
+    """Every `<wood>_<family>` block id, in upstream's wood order."""
+    return [f"{wood}_{family}" for wood in WOODS]
+
+
+def seat_ids(colour: str) -> list[str]:
+    """Every `<colour>_<wood>_seat` block id, in upstream's wood order."""
+    return [f"{colour}_{wood}_seat" for wood in WOODS]
+
+
+def seat_matrix() -> list[str]:
+    """Every seat block id, wood-major as upstream's tab lists them.
+
+    `BCBlocks.SEAT` is a `Nested` holder over the wood types x `DyeColor.values()`,
+    so the outer loop is the wood type.
+    """
+    return [f"{colour}_{wood}_seat" for wood in WOODS for colour in SEAT_COLOURS]
+
+
+def typewriter_ids() -> list[str]:
+    """Every typewriter block id: the clear one, then every colour
+    (`BCBlocks.CLEAR_TYPEWRITER` alone and `BCBlocks.TYPEWRITER` over `DyeColor`)."""
+    return ["typewriter"] + [f"{colour}_typewriter" for colour in SEAT_COLOURS]
+
+
+def lamp_names_for(metal: str) -> list[str]:
+    """One metal's lamp ids: the clear lamp, then every colour in `DyeColor` order."""
+    return [f"fancy_{metal}_lamp"] + [
+        f"{colour}_fancy_{metal}_lamp" for colour in SEAT_COLOURS
+    ]
+
+
+def lamp_matrix() -> list[str]:
+    """Every lamp id, metal-major (`BCBlocks.FANCY_GOLD_LAMP`/`FANCY_IRON_LAMP`)."""
+    return [name for metal in LAMP_METALS for name in lamp_names_for(metal)]
+
+
+def lantern_names_for(metal: str) -> list[str]:
+    """One metal's lantern ids: the clear lantern, then every colour."""
+    return [f"fancy_{metal}_lantern"] + [
+        f"{colour}_fancy_{metal}_lantern" for colour in SEAT_COLOURS
+    ]
+
+
+def lantern_matrix() -> list[str]:
+    """Every lantern id, metal-major
+    (`BCBlocks.FANCY_GOLD_LANTERN`/`FANCY_IRON_LANTERN`)."""
+    return [name for metal in LANTERN_METALS for name in lantern_names_for(metal)]
+
+
+def display_case_matrix() -> list[str]:
+    """Every floor display case id, wood-major.
+
+    `BCBlocks.DISPLAY_CASE` is a `GroupedHolder.Nested` over the wood types and
+    `DyeColor.values()`, so the outer loop is the wood type.
+    """
+    return [f"{colour}_{wood}_display_case" for wood in WOODS for colour in SEAT_COLOURS]
+
+
+def wall_display_case_matrix() -> list[str]:
+    """Every wall display case id, wood-major (`BCBlocks.WALL_DISPLAY_CASE`)."""
+    return [
+        f"{colour}_{wood}_wall_display_case" for wood in WOODS for colour in SEAT_COLOURS
+    ]
+
+
+def display_case_shapes() -> dict:
+    """The floor case's `facing` shape table (`DisplayCaseBlock.getShape`).
+
+    The Z box on a north/south facing, its quarter turn on east/west (the
+    facing's axis decides, not the facing direction).
+    """
+    values = {}
+    for facing in FACINGS:
+        quarters = 0 if facing in ("north", "south") else 1
+        values[facing] = [rotate_y(DISPLAY_CASE_Z, quarters)]
+    return {"property": "facing", "values": values}
+
+
+def wall_display_case_shapes() -> dict:
+    """The wall case's `facing` shape table (`WallDisplayCaseBlock.getShape`)."""
+    return {
+        "property": "facing",
+        "values": {
+            facing: [rotate_y(WALL_DISPLAY_CASE_NORTH, ROTATION[facing] // 90)]
+            for facing in FACINGS
+        },
+    }
+
+
+def lantern_shapes() -> dict:
+    """The lantern's `type` x `facing` shape table (`FancyLanternBlock.getShape`).
+
+    Unlike the lamp, only the wall form rotates by facing; the standing and
+    hanging forms are the same at every facing. Outline and collision are the
+    same table.
+    """
+    values = {}
+    for kind, north in (
+        ("standing", LANTERN_STANDING_NORTH),
+        ("hanging", LANTERN_HANGING_NORTH),
+        ("wall", LANTERN_WALL_NORTH),
+    ):
+        for facing in FACINGS:
+            quarters = ROTATION[facing] // 90 if kind == "wall" else 0
+            values[f"{kind},{facing}"] = [rotate_y(box, quarters) for box in north]
+    return {"properties": ["type", "facing"], "values": values}
+
+
+def lamp_shapes() -> dict:
+    """The lamp's `type` x `facing` shape table (`FancyLampBlock.getShape`).
+
+    The outline and the collision are this one table in vanilla.
+    """
+    values = {}
+    for kind, north in (
+        ("standing", LAMP_STANDING_NORTH),
+        ("hanging", LAMP_HANGING_NORTH),
+        ("wall", LAMP_WALL_NORTH),
+    ):
+        for facing in FACINGS:
+            values[f"{kind},{facing}"] = [
+                rotate_y(box, ROTATION[facing] // 90) for box in north
+            ]
+    return {"properties": ["type", "facing"], "values": values}
 
 
 def main() -> None:
@@ -145,6 +668,22 @@ def main() -> None:
         assets / "models/block/template/shelf.json",
     )
     copy_file(
+        resources / "assets/bibliocraft/models/block/template/potion_shelf.json",
+        assets / "models/block/template/potion_shelf.json",
+    )
+    # The cookie jar: its two models (closed/open) and the two MIT textures they
+    # use - upstream's own, unlike the wood families' vanilla plank references.
+    for name in ("cookie_jar", "cookie_jar_open"):
+        copy_file(
+            resources / f"assets/bibliocraft/models/block/{name}.json",
+            assets / f"models/block/{name}.json",
+        )
+    for name in ("cookie_jar_bottom", "cookie_jar_side"):
+        copy_file(
+            resources / f"assets/bibliocraft/textures/block/{name}.png",
+            assets / f"textures/block/{name}.png",
+        )
+    copy_file(
         resources / "assets/bibliocraft/models/block/template/seat/seat.json",
         assets / "models/block/template/seat/seat.json",
     )
@@ -153,43 +692,430 @@ def main() -> None:
         assets / "models/block/desk_bell.json",
     )
     copy_file(
-        generated / "assets/bibliocraft/models/block/wood/oak/bookcase.json",
-        assets / "models/block/wood/oak/bookcase.json",
+        resources / "assets/bibliocraft/models/block/dinner_plate.json",
+        assets / "models/block/dinner_plate.json",
+    )
+    # The sword pedestal: its model and the three MIT textures it uses (the
+    # base, the side and the colour overlay the tint source tints).
+    copy_file(
+        resources / "assets/bibliocraft/models/block/sword_pedestal.json",
+        assets / "models/block/sword_pedestal.json",
+    )
+    for name in ("sword_pedestal_base", "sword_pedestal_side", "sword_pedestal_overlay"):
+        copy_file(
+            resources / f"assets/bibliocraft/textures/block/{name}.png",
+            assets / f"textures/block/{name}.png",
+        )
+    # The clock family: the six shared templates (the three forms and their two
+    # inventory models), every wood's four block children and two inventory
+    # models, and the one MIT hand texture the models use.
+    for name in (
+        "fancy",
+        "fancy_inventory",
+        "grandfather_bottom",
+        "grandfather_inventory",
+        "grandfather_top",
+        "wall_fancy",
+    ):
+        copy_file(
+            resources / f"assets/bibliocraft/models/block/template/clock/{name}.json",
+            assets / f"models/block/template/clock/{name}.json",
+        )
+    copy_file(
+        resources / "assets/bibliocraft/textures/block/clock_hand.png",
+        assets / "textures/block/clock_hand.png",
+    )
+    for wood in WOODS:
+        for name in (
+            "fancy_clock",
+            "wall_fancy_clock",
+            "grandfather_clock_top",
+            "grandfather_clock_bottom",
+        ):
+            copy_file(
+                generated / f"assets/bibliocraft/models/block/wood/{wood}/{name}.json",
+                assets / f"models/block/wood/{wood}/{name}.json",
+            )
+        for name in ("fancy_clock_inventory", "grandfather_clock_inventory"):
+            copy_file(
+                generated / f"assets/bibliocraft/models/item/wood/{wood}/{name}.json",
+                assets / f"models/item/wood/{wood}/{name}.json",
+            )
+    # The table's connection models: the six template shapes, shared by the
+    # wood children. The *_cloth variants (the carpet tint) are not carried:
+    # the pin has no per-block-entity model tint for content.
+    for kind in TABLE_TYPES:
+        copy_file(
+            resources / f"assets/bibliocraft/models/block/template/table/{kind}.json",
+            assets / f"models/block/template/table/{kind}.json",
+        )
+    for wood in WOODS:
+        copy_file(
+            generated / f"assets/bibliocraft/models/block/wood/{wood}/bookcase.json",
+            assets / f"models/block/wood/{wood}/bookcase.json",
+        )
+        copy_file(
+            generated / f"assets/bibliocraft/models/block/wood/{wood}/shelf.json",
+            assets / f"models/block/wood/{wood}/shelf.json",
+        )
+        copy_file(
+            generated / f"assets/bibliocraft/models/block/wood/{wood}/potion_shelf.json",
+            assets / f"models/block/wood/{wood}/potion_shelf.json",
+        )
+        for kind in TABLE_TYPES:
+            copy_file(
+                generated / f"assets/bibliocraft/models/block/wood/{wood}/table/{kind}.json",
+                assets / f"models/block/wood/{wood}/table/{kind}.json",
+            )
+        for colour in SEAT_COLOURS:
+            copy_file(
+                generated / f"assets/bibliocraft/models/block/color/{colour}/wood/{wood}/seat.json",
+                assets / f"models/block/color/{colour}/wood/{wood}/seat.json",
+            )
+    # The fancy lamps: the three mounting templates shared by every lamp, and
+    # each lamp's three children (the colour's stained glass - plain glass for
+    # the clear lamps - over the metal block).
+    for kind in LAMP_TYPES:
+        copy_file(
+            resources / f"assets/bibliocraft/models/block/template/fancy_lamp/{kind}.json",
+            assets / f"models/block/template/fancy_lamp/{kind}.json",
+        )
+    for metal in LAMP_METALS:
+        for kind in LAMP_TYPES:
+            copy_file(
+                generated / f"assets/bibliocraft/models/block/fancy_{metal}_lamp_{kind}.json",
+                assets / f"models/block/fancy_{metal}_lamp_{kind}.json",
+            )
+        for colour in SEAT_COLOURS:
+            for kind in LAMP_TYPES:
+                copy_file(
+                    generated
+                    / f"assets/bibliocraft/models/block/color/{colour}/fancy_{metal}_lamp_{kind}.json",
+                    assets / f"models/block/color/{colour}/fancy_{metal}_lamp_{kind}.json",
+                )
+    # The fancy lanterns: the three mounting templates, each lantern's three
+    # children (the colour candle's lit texture over the metal block), and the
+    # one glass texture the templates reference - the port's first own texture,
+    # upstream MIT like the models.
+    copy_file(
+        resources / "assets/bibliocraft/textures/block/fancy_lantern_glass.png",
+        assets / "textures/block/fancy_lantern_glass.png",
+    )
+    for kind in LAMP_TYPES:
+        copy_file(
+            resources / f"assets/bibliocraft/models/block/template/fancy_lantern/{kind}.json",
+            assets / f"models/block/template/fancy_lantern/{kind}.json",
+        )
+    for metal in LANTERN_METALS:
+        for kind in LAMP_TYPES:
+            copy_file(
+                generated / f"assets/bibliocraft/models/block/fancy_{metal}_lantern_{kind}.json",
+                assets / f"models/block/fancy_{metal}_lantern_{kind}.json",
+            )
+        for colour in SEAT_COLOURS:
+            for kind in LAMP_TYPES:
+                copy_file(
+                    generated
+                    / f"assets/bibliocraft/models/block/color/{colour}/fancy_{metal}_lantern_{kind}.json",
+                    assets / f"models/block/color/{colour}/fancy_{metal}_lantern_{kind}.json",
+                )
+
+    # The display cases: the four templates (floor/wall x closed/open), each
+    # colour's wood children, and the one glass texture the templates use.
+    copy_file(
+        resources / "assets/bibliocraft/textures/block/display_case_glass.png",
+        assets / "textures/block/display_case_glass.png",
+    )
+    for kind in ("closed", "open", "wall_closed", "wall_open"):
+        copy_file(
+            resources
+            / f"assets/bibliocraft/models/block/template/display_case/{kind}.json",
+            assets / f"models/block/template/display_case/{kind}.json",
+        )
+    for wood in WOODS:
+        for colour in SEAT_COLOURS:
+            for kind in DISPLAY_CASE_MODEL_KINDS:
+                copy_file(
+                    generated
+                    / f"assets/bibliocraft/models/block/color/{colour}/wood/{wood}/{kind}.json",
+                    assets / f"models/block/color/{colour}/wood/{wood}/{kind}.json",
+                )
+    # The disc rack: both forms' models and the one MIT texture they use.
+    for name in ("disc_rack", "wall_disc_rack"):
+        copy_file(
+            resources / f"assets/bibliocraft/models/block/{name}.json",
+            assets / f"models/block/{name}.json",
+        )
+    copy_file(
+        resources / "assets/bibliocraft/textures/block/disc_rack.png",
+        assets / "textures/block/disc_rack.png",
+    )
+    # The typewriter: the eight shared templates (the paper on the platen
+    # grows line by line), the clear block's eight children, each colour's
+    # eight, and the two MIT textures (the platen paper and the page item)
+    # with the page item model.
+    for index in range(8):
+        copy_file(
+            resources / f"assets/bibliocraft/models/block/template/typewriter/{index}.json",
+            assets / f"models/block/template/typewriter/{index}.json",
+        )
+        copy_file(
+            generated / f"assets/bibliocraft/models/block/typewriter_{index}.json",
+            assets / f"models/block/typewriter_{index}.json",
+        )
+        for colour in SEAT_COLOURS:
+            copy_file(
+                generated
+                / f"assets/bibliocraft/models/block/color/{colour}/typewriter_{index}.json",
+                assets / f"models/block/color/{colour}/typewriter_{index}.json",
+            )
+    copy_file(
+        resources / "assets/bibliocraft/textures/block/typewriter_paper.png",
+        assets / "textures/block/typewriter_paper.png",
     )
     copy_file(
-        generated / "assets/bibliocraft/models/block/wood/oak/shelf.json",
-        assets / "models/block/wood/oak/shelf.json",
+        resources / "assets/bibliocraft/textures/item/typewriter_page.png",
+        assets / "textures/item/typewriter_page.png",
     )
     copy_file(
-        generated / "assets/bibliocraft/models/block/color/black/wood/oak/seat.json",
-        assets / "models/block/color/black/wood/oak/seat.json",
+        generated / "assets/bibliocraft/models/item/typewriter_page.json",
+        assets / "models/item/typewriter_page.json",
     )
+    # The printing tables: one block model each and the MIT textures they use
+    # (the front, bottom and side of the wooden one; the front and side of the
+    # iron one, whose bottom is vanilla iron block).
+    for name in ("printing_table", "iron_printing_table"):
+        copy_file(
+            resources / f"assets/bibliocraft/models/block/{name}.json",
+            assets / f"models/block/{name}.json",
+        )
+    for name in (
+        "printing_table_bottom",
+        "printing_table_front",
+        "printing_table_side",
+        "iron_printing_table_front",
+        "iron_printing_table_side",
+    ):
+        copy_file(
+            resources / f"assets/bibliocraft/textures/block/{name}.png",
+            assets / f"textures/block/{name}.png",
+        )
 
     # --------------------------------------------------------- blockstates
-    for name, model in (
-        ("oak_bookcase", "bibliocraft:block/wood/oak/bookcase"),
-        ("oak_shelf", "bibliocraft:block/wood/oak/shelf"),
-    ):
-        variants = {}
+    for wood in WOODS:
+        for name, model in (
+            (f"{wood}_bookcase", f"bibliocraft:block/wood/{wood}/bookcase"),
+            (f"{wood}_shelf", f"bibliocraft:block/wood/{wood}/shelf"),
+            (f"{wood}_potion_shelf", f"bibliocraft:block/wood/{wood}/potion_shelf"),
+        ):
+            variants = {}
+            for facing in FACINGS:
+                entry = {"model": model, "uvlock": True}
+                if ROTATION[facing]:
+                    entry["y"] = ROTATION[facing]
+                variants[f"facing={facing}"] = entry
+            write(assets / f"blockstates/{name}.json", {"variants": variants})
+        # The table's blockstate: every facing × type (waterlogged falls through
+        # the same variant, as upstream's generated blockstate does). Upstream's
+        # NeoForge `"type": "bibliocraft:table"` variant key (the cloth model
+        # switch) is dropped, as in slice 1.
+        table_variants = {}
         for facing in FACINGS:
-            entry = {"model": model, "uvlock": True}
-            if ROTATION[facing]:
-                entry["y"] = ROTATION[facing]
-            variants[f"facing={facing}"] = entry
-        write(assets / f"blockstates/{name}.json", {"variants": variants})
-    write(
-        assets / "blockstates/black_oak_seat.json",
-        {"variants": {"": {"model": "bibliocraft:block/color/black/wood/oak/seat"}}},
-    )
+            for kind in TABLE_TYPES:
+                entry = {
+                    "model": f"bibliocraft:block/wood/{wood}/table/{kind}",
+                    "uvlock": True,
+                }
+                if ROTATION[facing]:
+                    entry["y"] = ROTATION[facing]
+                table_variants[f"facing={facing},type={kind}"] = entry
+        write(assets / f"blockstates/{wood}_table.json", {"variants": table_variants})
+        for colour in SEAT_COLOURS:
+            write(
+                assets / f"blockstates/{colour}_{wood}_seat.json",
+                {"variants": {"": {"model": f"bibliocraft:block/color/{colour}/wood/{wood}/seat"}}},
+            )
     write(
         assets / "blockstates/desk_bell.json",
         {"variants": {"": {"model": "bibliocraft:block/desk_bell"}}},
     )
+    write(
+        assets / "blockstates/dinner_plate.json",
+        {"variants": {"": {"model": "bibliocraft:block/dinner_plate"}}},
+    )
+    # The printing tables: facing variants only (waterlogged falls through the
+    # same variant, as upstream's generated blockstate does), no uvlock.
+    for name in ("printing_table", "iron_printing_table"):
+        variants = {}
+        for facing in FACINGS:
+            entry = {"model": f"bibliocraft:block/{name}"}
+            if ROTATION[facing]:
+                entry["y"] = ROTATION[facing]
+            variants[f"facing={facing}"] = entry
+        write(assets / f"blockstates/{name}.json", {"variants": variants})
+    # The sword pedestal: facing variants only (waterlogged falls through the
+    # same variant, as upstream's generated blockstate does).
+    sword_pedestal_variants = {}
+    for facing in FACINGS:
+        entry = {"model": "bibliocraft:block/sword_pedestal"}
+        if ROTATION[facing]:
+            entry["y"] = ROTATION[facing]
+        sword_pedestal_variants[f"facing={facing}"] = entry
+    write(
+        assets / "blockstates/sword_pedestal.json",
+        {"variants": sword_pedestal_variants},
+    )
+    # The clock family: facing variants on the fancy and wall forms (powered
+    # and waterlogged fall through, as upstream's generated blockstates do),
+    # facing x half on the grandfather.
+    for wood in WOODS:
+        for form in ("fancy_clock", "wall_fancy_clock"):
+            variants = {}
+            for facing in FACINGS:
+                entry = {"model": f"bibliocraft:block/wood/{wood}/{form}", "uvlock": True}
+                if ROTATION[facing]:
+                    entry["y"] = ROTATION[facing]
+                variants[f"facing={facing}"] = entry
+            write(assets / f"blockstates/{wood}_{form}.json", {"variants": variants})
+        grandfather_variants = {}
+        for facing in FACINGS:
+            for half in ("lower", "upper"):
+                model = "grandfather_clock_bottom" if half == "lower" else "grandfather_clock_top"
+                entry = {
+                    "model": f"bibliocraft:block/wood/{wood}/{model}",
+                    "uvlock": True,
+                }
+                if ROTATION[facing]:
+                    entry["y"] = ROTATION[facing]
+                grandfather_variants[f"facing={facing},half={half}"] = entry
+        write(
+            assets / f"blockstates/{wood}_grandfather_clock.json",
+            {"variants": grandfather_variants},
+        )
+    # The cookie jar: its model follows its `open` state (waterlogged falls
+    # through the same variant, as upstream's generated blockstate does).
+    write(
+        assets / "blockstates/cookie_jar.json",
+        {
+            "variants": {
+                "open=false": {"model": "bibliocraft:block/cookie_jar"},
+                "open=true": {"model": "bibliocraft:block/cookie_jar_open"},
+            }
+        },
+    )
+    # The lamps: 12 variants each (facing x type; lit and waterlogged fall
+    # through the same variant, as upstream's generated blockstate does).
+    for metal in LAMP_METALS:
+        for colour in [None] + SEAT_COLOURS:
+            name = (
+                f"{colour}_fancy_{metal}_lamp"
+                if colour
+                else f"fancy_{metal}_lamp"
+            )
+            root = (
+                f"block/color/{colour}/fancy_{metal}_lamp"
+                if colour
+                else f"block/fancy_{metal}_lamp"
+            )
+            variants = {}
+            for facing in FACINGS:
+                for kind in LAMP_TYPES:
+                    entry = {"model": f"bibliocraft:{root}_{kind}"}
+                    if ROTATION[facing]:
+                        entry["y"] = ROTATION[facing]
+                    variants[f"facing={facing},type={kind}"] = entry
+            write(assets / f"blockstates/{name}.json", {"variants": variants})
+    # The lanterns: the same 12 variants each (facing x type).
+    for metal in LANTERN_METALS:
+        for colour in [None] + SEAT_COLOURS:
+            name = (
+                f"{colour}_fancy_{metal}_lantern"
+                if colour
+                else f"fancy_{metal}_lantern"
+            )
+            root = (
+                f"block/color/{colour}/fancy_{metal}_lantern"
+                if colour
+                else f"block/fancy_{metal}_lantern"
+            )
+            variants = {}
+            for facing in FACINGS:
+                for kind in LAMP_TYPES:
+                    entry = {"model": f"bibliocraft:{root}_{kind}"}
+                    if ROTATION[facing]:
+                        entry["y"] = ROTATION[facing]
+                    variants[f"facing={facing},type={kind}"] = entry
+            write(assets / f"blockstates/{name}.json", {"variants": variants})
+
+    # The display cases: facing x open variants for the floor and the wall form
+    # (waterlogged falls through), the wall form uvlocked as upstream's is.
+    for wood in WOODS:
+        for colour in SEAT_COLOURS:
+            for wall in (False, True):
+                prefix = "wall_" if wall else ""
+                name = f"{colour}_{wood}_{prefix}display_case"
+                root = f"block/color/{colour}/wood/{wood}/{prefix}display_case"
+                variants = {}
+                for facing in FACINGS:
+                    for opened in ("false", "true"):
+                        model = "open" if opened == "true" else "closed"
+                        entry = {"model": f"bibliocraft:{root}_{model}"}
+                        if wall:
+                            entry["uvlock"] = True
+                        if ROTATION[facing]:
+                            entry["y"] = ROTATION[facing]
+                        variants[f"facing={facing},open={opened}"] = entry
+                write(assets / f"blockstates/{name}.json", {"variants": variants})
+
+    # The disc rack: facing variants on both forms (waterlogged falls through),
+    # the wall form uvlocked as upstream's is.
+    for name, wall in (("disc_rack", False), ("wall_disc_rack", True)):
+        variants = {}
+        for facing in FACINGS:
+            entry = {"model": f"bibliocraft:block/{name}"}
+            if wall:
+                entry["uvlock"] = True
+            if ROTATION[facing]:
+                entry["y"] = ROTATION[facing]
+            variants[f"facing={facing}"] = entry
+        write(assets / f"blockstates/{name}.json", {"variants": variants})
+
+    # The typewriters: upstream's own blockstate (facing x the eight paper
+    # stages; waterlogged falls through), copied as generated.
+    for name in typewriter_ids():
+        copy_file(
+            generated / f"assets/bibliocraft/blockstates/{name}.json",
+            assets / f"blockstates/{name}.json",
+        )
 
     # ------------------------------------------------------- item definitions
-    # A block item per block, plus slice 2's `redstone_book` (upstream points it
-    # at vanilla's written-book model through the 26.3 `items/` definition).
-    for name in ("oak_bookcase", "oak_shelf", "black_oak_seat", "desk_bell", "redstone_book"):
+    # A block item per block, plus `redstone_book` (upstream points it at
+    # vanilla's written-book model through the 26.3 `items/` definition).
+    items = (
+        wood_family_ids("bookcase")
+        + wood_family_ids("potion_shelf")
+        + wood_family_ids("shelf")
+        + wood_family_ids("table")
+        + seat_matrix()
+        + lamp_matrix()
+        + lantern_matrix()
+        + display_case_matrix()
+        + wood_family_ids("fancy_clock")
+        + wood_family_ids("grandfather_clock")
+        + typewriter_ids()
+        + [
+            "cookie_jar",
+            "desk_bell",
+            "dinner_plate",
+            "disc_rack",
+            "iron_printing_table",
+            "printing_table",
+            "redstone_book",
+            "sword_pedestal",
+            "typewriter_page",
+        ]
+    )
+    for name in items:
         copy_file(
             generated / f"assets/bibliocraft/items/{name}.json",
             assets / f"items/{name}.json",
@@ -199,24 +1125,110 @@ def main() -> None:
     upstream_lang = json.loads(
         (generated / "assets/bibliocraft/lang/en_us.json").read_text()
     )
-    keys = [
-        "block.bibliocraft.oak_bookcase",
-        "block.bibliocraft.oak_shelf",
-        "block.bibliocraft.black_oak_seat",
-        "block.bibliocraft.desk_bell",
+    keys = [f"block.bibliocraft.{name}" for name in items if name != "redstone_book"]
+    # The wall display case and the wall disc rack have no item of their own,
+    # but upstream names them too.
+    keys += [f"block.bibliocraft.{name}" for name in wall_display_case_matrix()]
+    keys += ["block.bibliocraft.wall_disc_rack"]
+    # The wall fancy clock has no item of its own either, but upstream names it.
+    keys += [f"block.bibliocraft.{wood}_wall_fancy_clock" for wood in WOODS]
+    keys += [
         "item.bibliocraft.redstone_book",
-        # The two content menus' titles (`BCMenuBlockEntity.defaultName`).
+        # The content menus' titles (`BCMenuBlockEntity.defaultName`).
         "container.bibliocraft.bookcase",
         "container.bibliocraft.shelf",
+        "container.bibliocraft.potion_shelf",
+        "container.bibliocraft.cookie_jar",
+        "container.bibliocraft.disc_rack",
+        "container.bibliocraft.printing_table",
         "itemGroup.bibliocraft",
+        # The desk bell and display case sound subtitles (`BCSoundDefinitionsProvider`).
+        "subtitles.bibliocraft.desk_bell",
+        "subtitles.bibliocraft.display_case.open",
+        "subtitles.bibliocraft.display_case.close",
+        # The clock's tick, tock and chime.
+        "subtitles.bibliocraft.clock.tick",
+        "subtitles.bibliocraft.clock.tock",
+        "subtitles.bibliocraft.clock.chime",
+        # The typewriter's page item, its no-paper message and its sounds.
+        "item.bibliocraft.typewriter_page",
+        "block.bibliocraft.typewriter.no_paper",
+        "subtitles.bibliocraft.typewriter.add_paper",
+        "subtitles.bibliocraft.typewriter.chime",
+        "subtitles.bibliocraft.typewriter.take_page",
+        "subtitles.bibliocraft.typewriter.type",
+        "subtitles.bibliocraft.typewriter.typing",
     ]
     write(
         assets / "lang/en_us.json",
         {key: upstream_lang[key] for key in keys if key in upstream_lang},
     )
 
+    # ------------------------------------------------------------- sounds
+    # The desk bell's four rings (`BCSoundEvents.DESK_BELL`, the datagen
+    # provider's `desk_bell/` × 4 entry) and the display case's open/close
+    # (`BCSoundEvents.DISPLAY_CASE_OPEN`/`_CLOSE`); only the entries these
+    # families use are carried.
+    for index in range(4):
+        copy_file(
+            resources / f"assets/bibliocraft/sounds/desk_bell/{index}.ogg",
+            assets / f"sounds/desk_bell/{index}.ogg",
+        )
+    for name in ("open", "close"):
+        copy_file(
+            resources / f"assets/bibliocraft/sounds/display_case/{name}.ogg",
+            assets / f"sounds/display_case/{name}.ogg",
+        )
+    # The clock's chime and its five tick/tock pairs.
+    copy_file(
+        resources / "assets/bibliocraft/sounds/clock/chime.ogg",
+        assets / "sounds/clock/chime.ogg",
+    )
+    for index in range(5):
+        for kind in ("tick", "tock"):
+            copy_file(
+                resources / f"assets/bibliocraft/sounds/clock/{kind}_{index}.ogg",
+                assets / f"sounds/clock/{kind}_{index}.ogg",
+            )
+    # The typewriter's five sound events and their nine files
+    # (`BCSoundEvents.TYPEWRITER_*`).
+    for name in (
+        "add_paper",
+        "chime",
+        "take_page",
+        "type",
+        "typing_0",
+        "typing_1",
+        "typing_2",
+        "typing_3",
+        "typing_4",
+    ):
+        copy_file(
+            resources / f"assets/bibliocraft/sounds/typewriter/{name}.ogg",
+            assets / f"sounds/typewriter/{name}.ogg",
+        )
+    upstream_sounds = json.loads(
+        (generated / "assets/bibliocraft/sounds.json").read_text()
+    )
+    write(
+        assets / "sounds.json",
+        {
+            "desk_bell": upstream_sounds["desk_bell"],
+            "display_case_open": upstream_sounds["display_case_open"],
+            "display_case_close": upstream_sounds["display_case_close"],
+            "clock_chime": upstream_sounds["clock_chime"],
+            "clock_tick": upstream_sounds["clock_tick"],
+            "clock_tock": upstream_sounds["clock_tock"],
+            "typewriter_add_paper": upstream_sounds["typewriter_add_paper"],
+            "typewriter_chime": upstream_sounds["typewriter_chime"],
+            "typewriter_take_page": upstream_sounds["typewriter_take_page"],
+            "typewriter_type": upstream_sounds["typewriter_type"],
+            "typewriter_typing": upstream_sounds["typewriter_typing"],
+        },
+    )
+
     # -------------------------------------------------------- block declarations
-    wood = {
+    wood_properties = {
         "hardness": 2.0,
         "explosion_resistance": 3.0,
         "requires_tool": False,
@@ -225,7 +1237,7 @@ def main() -> None:
     }
     bookcase = {
         "template": "minecraft:white_glazed_terracotta",
-        "properties": wood,
+        "properties": wood_properties,
         "state_properties": {"waterlogged": {"type": "boolean"}},
         "default_state": {"facing": "north", "waterlogged": "false"},
         "shapes": {"property": "facing", "values": facing_boxes(BOOKCASE_NORTH)},
@@ -233,10 +1245,20 @@ def main() -> None:
     }
     shelf = {
         "template": "minecraft:white_glazed_terracotta",
-        "properties": wood,
+        "properties": wood_properties,
         "state_properties": {"waterlogged": {"type": "boolean"}},
         "default_state": {"facing": "north", "waterlogged": "false"},
         "shapes": {"property": "facing", "values": facing_boxes(SHELF_NORTH)},
+        "item": True,
+    }
+    # The potion shelf: the same facing + waterlogged state set, its own three-box
+    # shape, and upstream's `noOcclusion` (the panel is thin).
+    potion_shelf = {
+        "template": "minecraft:white_glazed_terracotta",
+        "properties": {**wood_properties, "occludes": False},
+        "state_properties": {"waterlogged": {"type": "boolean"}},
+        "default_state": {"facing": "north", "waterlogged": "false"},
+        "shapes": {"property": "facing", "values": facing_boxes(POTION_SHELF_NORTH)},
         "item": True,
     }
     seat = {
@@ -245,7 +1267,7 @@ def main() -> None:
         # registry's state order stays valid. The seat is not directional, so
         # the extra axis state is a documented template artefact.
         "template": "minecraft:oak_log",
-        "properties": wood,
+        "properties": wood_properties,
         "state_properties": {
             "occupied": {"type": "boolean"},
             "waterlogged": {"type": "boolean"},
@@ -273,30 +1295,439 @@ def main() -> None:
         },
         "item": True,
     }
-    for name, declaration in (
-        ("oak_bookcase", bookcase),
-        ("oak_shelf", shelf),
-        ("black_oak_seat", seat),
-        ("desk_bell", desk_bell),
+    # The table: white glazed terracotta again (facing + waterlogged, upstream
+    # BCFacingBlock's placement), plus the declared `type` connection enum. Its
+    # outline and collision are the same type × facing table
+    # (`TableBlock.getShape` is both in vanilla).
+    table = {
+        "template": "minecraft:white_glazed_terracotta",
+        "properties": wood_properties,
+        "state_properties": {
+            "type": {"type": "enum", "values": TABLE_TYPES},
+            "waterlogged": {"type": "boolean"},
+        },
+        "default_state": {"facing": "north", "type": "none", "waterlogged": "false"},
+        "shapes": table_shapes(),
+        "collision_shapes": table_shapes(),
+        "item": True,
+    }
+    for family, declaration in (
+        ("bookcase", bookcase),
+        ("shelf", shelf),
+        ("potion_shelf", potion_shelf),
+        ("table", table),
     ):
-        write(data / f"bibliocraft/horizon/block/{name}.json", declaration)
+        for name in wood_family_ids(family):
+            write(data / f"bibliocraft/horizon/block/{name}.json", declaration)
+    for colour in SEAT_COLOURS:
+        for name in seat_ids(colour):
+            write(data / f"bibliocraft/horizon/block/{name}.json", seat)
+    write(data / "bibliocraft/horizon/block/desk_bell.json", desk_bell)
+    # The printing tables: white glazed terracotta again (facing + waterlogged,
+    # `BCFacingBlock`'s placement), the shape turned by facing axis
+    # (`PrintingTableBlock.getShape`), and upstream's `noOcclusion`.
+    printing_properties = {**wood_properties, "map_color": 13}
+    iron_properties = {
+        "hardness": 5.0,
+        "explosion_resistance": 6.0,
+        "requires_tool": True,
+        "sounds": "minecraft:iron_block",
+        "map_color": 33,
+    }
+    for name, properties in (
+        ("printing_table", printing_properties),
+        ("iron_printing_table", iron_properties),
+    ):
+        write(
+            data / f"bibliocraft/horizon/block/{name}.json",
+            {
+                "template": "minecraft:white_glazed_terracotta",
+                "properties": {**properties, "occludes": False},
+                "state_properties": {"waterlogged": {"type": "boolean"}},
+                "default_state": {"facing": "north", "waterlogged": "false"},
+                "shapes": {
+                    "property": "facing",
+                    "values": printing_table_shapes(),
+                },
+                "item": True,
+            },
+        )
+
+    # The cookie jar: upstream copies glass's properties
+    # (`Properties.ofFullCopy(Blocks.GLASS)`), so the glass template is literal.
+    # It declares its own `open` (written by the menu's opener counter) beside
+    # `waterlogged`, and its shape is the open/closed pair (outline and
+    # collision are the same in vanilla when only `getShape` is overridden).
+    cookie_jar_shapes = {
+        "properties": ["open"],
+        "values": {"false": COOKIE_JAR_CLOSED_BOXES, "true": COOKIE_JAR_OPEN_BOXES},
+    }
+    cookie_jar = {
+        "template": "minecraft:glass",
+        "state_properties": {
+            "open": {"type": "boolean"},
+            "waterlogged": {"type": "boolean"},
+        },
+        "default_state": {"open": "false", "waterlogged": "false"},
+        "shapes": cookie_jar_shapes,
+        "collision_shapes": cookie_jar_shapes,
+        "item": True,
+    }
+    write(data / "bibliocraft/horizon/block/cookie_jar.json", cookie_jar)
+
+    # The dinner plate: upstream copies smooth quartz's properties
+    # (`Properties.ofFullCopy(Blocks.SMOOTH_QUARTZ).noOcclusion()`), so the
+    # smooth_quartz template is literal. It declares upstream's `progress` 0..3
+    # (the bite counter the click writes) beside `waterlogged`, and its fixed
+    # fifteen-box shape is the default for every state.
+    dinner_plate = {
+        "template": "minecraft:smooth_quartz",
+        "properties": {
+            "hardness": 0.8,
+            "explosion_resistance": 0.8,
+            "requires_tool": True,
+            "sounds": "minecraft:stone",
+            "occludes": False,
+        },
+        "state_properties": {
+            "progress": {"type": "enum", "values": ["0", "1", "2", "3"]},
+            "waterlogged": {"type": "boolean"},
+        },
+        "default_state": {"progress": "0", "waterlogged": "false"},
+        "shapes": {"default": DINNER_PLATE_BOXES},
+        "collision_shapes": {"default": DINNER_PLATE_BOXES},
+        "item": True,
+    }
+    write(data / "bibliocraft/horizon/block/dinner_plate.json", dinner_plate)
+
+    # The sword pedestal: upstream copies smooth stone's properties
+    # (`Properties.ofFullCopy(Blocks.SMOOTH_STONE).noOcclusion()`) and adds
+    # `facing` + `waterlogged`; its shape reads the facing's axis, and
+    # `getShape` is outline and collision alike.
+    sword_pedestal_boxes = facing_boxes(SWORD_PEDESTAL_Z)
+    sword_pedestal = {
+        "template": "minecraft:white_glazed_terracotta",
+        "properties": {
+            "hardness": 1.5,
+            "explosion_resistance": 6.0,
+            "requires_tool": True,
+            "sounds": "minecraft:stone",
+            "occludes": False,
+        },
+        "state_properties": {"waterlogged": {"type": "boolean"}},
+        "default_state": {"facing": "north", "waterlogged": "false"},
+        "shapes": {"property": "facing", "values": sword_pedestal_boxes},
+        "collision_shapes": {"property": "facing", "values": sword_pedestal_boxes},
+        # `BCItems.SWORD_PEDESTAL` registers a default `dyed_color` (green,
+        # `SwordPedestalBlock.DEFAULT_COLOR`), but the content admission knows
+        # only the component types a vanilla item carries and none carries
+        # `minecraft:dyed_color` at this pin (it refuses it as "not a known
+        # component type"), so the item's default colour is not declared here.
+        # The 16 recipes still name their colour on the result (data, not a
+        # declaration), and nothing in the port renders the tint anyway.
+        "item": True,
+    }
+    write(data / "bibliocraft/horizon/block/sword_pedestal.json", sword_pedestal)
+
+    # The clock family: the three forms per wood, each on the facing-carrying
+    # template with `powered` declared beside `waterlogged`; the fancy clock's
+    # item places its wall form off a side click, and the grandfather's state
+    # gains the `half` its two blocks are told apart by.
+    clock_properties = {**wood_properties, "occludes": False}
+    clock_states = {
+        "waterlogged": {"type": "boolean"},
+        "powered": {"type": "boolean"},
+    }
+    clock_default = {"facing": "north", "waterlogged": "false", "powered": "false"}
+    for wood in WOODS:
+        fancy = f"{wood}_fancy_clock"
+        wall = f"{wood}_wall_fancy_clock"
+        grandfather = f"{wood}_grandfather_clock"
+        write(
+            data / f"bibliocraft/horizon/block/{fancy}.json",
+            {
+                "template": "minecraft:white_glazed_terracotta",
+                "properties": clock_properties,
+                "state_properties": clock_states,
+                "default_state": clock_default,
+                "shapes": fancy_clock_shapes(),
+                "item": True,
+                "wall_block": f"bibliocraft:{wall}",
+            },
+        )
+        write(
+            data / f"bibliocraft/horizon/block/{wall}.json",
+            {
+                "template": "minecraft:white_glazed_terracotta",
+                "properties": clock_properties,
+                "state_properties": clock_states,
+                "default_state": clock_default,
+                "shapes": wall_clock_shapes(),
+                "item": False,
+            },
+        )
+        write(
+            data / f"bibliocraft/horizon/block/{grandfather}.json",
+            {
+                "template": "minecraft:white_glazed_terracotta",
+                "properties": clock_properties,
+                "state_properties": {
+                    **clock_states,
+                    "half": {"type": "enum", "values": ["lower", "upper"]},
+                },
+                "default_state": {**clock_default, "half": "lower"},
+                "shapes": grandfather_clock_shapes(),
+                "item": True,
+            },
+        )
+
+    # The typewriters: terracotta's own properties (upstream copies
+    # `Blocks.TERRACOTTA` and marks it noOcclusion), the facing template's
+    # placement, and the declared `paper` (upstream's integer property 0..7 the
+    # typed line drives; an enum carries the same eight values) beside
+    # `waterlogged`. Outlining and collision differ (`getShape` vs
+    # `getCollisionShape`), the paper does not change either.
+    typewriter = {
+        "template": "minecraft:white_glazed_terracotta",
+        "properties": {
+            "hardness": 1.25,
+            "explosion_resistance": 4.2,
+            "requires_tool": True,
+            "sounds": "minecraft:stone",
+            "occludes": False,
+        },
+        "state_properties": {
+            "paper": {"type": "enum", "values": [str(index) for index in range(8)]},
+            "waterlogged": {"type": "boolean"},
+        },
+        "default_state": {"facing": "north", "paper": "0", "waterlogged": "false"},
+        "shapes": {"property": "facing", "values": facing_boxes(TYPEWRITER_SHAPE_NORTH)},
+        "collision_shapes": {
+            "property": "facing",
+            "values": facing_boxes(TYPEWRITER_COLLISION_NORTH),
+        },
+        "item": True,
+    }
+    for name in typewriter_ids():
+        write(data / f"bibliocraft/horizon/block/{name}.json", typewriter)
+
+    # The fancy lamps: `fancyLightProperties` copies the metal block (hardness,
+    # blast resistance), overrides LANTERN sounds and noOcclusion, and emits
+    # 15 while `lit`; the mounting type and the lit state ride on the template's
+    # facing. Shapes are per type x facing, outline and collision the same.
+    lamp_shapes_table = lamp_shapes()
+    for metal in LAMP_METALS:
+        lamp = {
+            "template": "minecraft:white_glazed_terracotta",
+            "properties": {
+                "hardness": 3.0 if metal == "gold" else 5.0,
+                "explosion_resistance": 6.0,
+                "requires_tool": True,
+                "sounds": "minecraft:lantern",
+                "occludes": False,
+            },
+            "state_properties": {
+                "lit": {"type": "boolean"},
+                "type": {"type": "enum", "values": LAMP_TYPES},
+                "waterlogged": {"type": "boolean"},
+            },
+            "default_state": {
+                "facing": "north",
+                "lit": "true",
+                "type": "standing",
+                "waterlogged": "false",
+            },
+            "state_light": {"properties": ["lit"], "values": {"true": 15, "false": 0}},
+            "shapes": lamp_shapes_table,
+            "collision_shapes": lamp_shapes_table,
+            "item": True,
+        }
+        for name in lamp_names_for(metal):
+            write(data / f"bibliocraft/horizon/block/{name}.json", lamp)
+
+    # The fancy lanterns: the same template and state set with their own shape
+    # table; `fancyLightProperties` again emits 15 while `lit`.
+    lantern_shapes_table = lantern_shapes()
+    for metal in LANTERN_METALS:
+        lantern = {
+            "template": "minecraft:white_glazed_terracotta",
+            "properties": {
+                "hardness": 3.0 if metal == "gold" else 5.0,
+                "explosion_resistance": 6.0,
+                "requires_tool": True,
+                "sounds": "minecraft:lantern",
+                "occludes": False,
+            },
+            "state_properties": {
+                "lit": {"type": "boolean"},
+                "type": {"type": "enum", "values": LAMP_TYPES},
+                "waterlogged": {"type": "boolean"},
+            },
+            "default_state": {
+                "facing": "north",
+                "lit": "true",
+                "type": "standing",
+                "waterlogged": "false",
+            },
+            "state_light": {"properties": ["lit"], "values": {"true": 15, "false": 0}},
+            "shapes": lantern_shapes_table,
+            "collision_shapes": lantern_shapes_table,
+            "item": True,
+        }
+        for name in lantern_names_for(metal):
+            write(data / f"bibliocraft/horizon/block/{name}.json", lantern)
+
+    # The display cases: the floor form names the wall form (the item places
+    # either - up is the floor, a horizontal face the wall, as a sign's item
+    # does), and the wall form has no item of its own (`DisplayCaseItem` is the
+    # floor one, and the wall form's pick-block). Both answer `open` and
+    # `waterlogged` beside the template's `facing`.
+    display_case = {
+        "template": "minecraft:white_glazed_terracotta",
+        "properties": {**wood_properties, "occludes": False},
+        "state_properties": {
+            "waterlogged": {"type": "boolean"},
+            "open": {"type": "boolean"},
+        },
+        "default_state": {"facing": "north", "waterlogged": "false", "open": "false"},
+        "shapes": display_case_shapes(),
+        "item": True,
+    }
+    wall_display_case = {
+        "template": "minecraft:white_glazed_terracotta",
+        "properties": {**wood_properties, "occludes": False},
+        "state_properties": {
+            "waterlogged": {"type": "boolean"},
+            "open": {"type": "boolean"},
+        },
+        "default_state": {"facing": "north", "waterlogged": "false", "open": "false"},
+        "shapes": wall_display_case_shapes(),
+        "item": False,
+    }
+    for wood in WOODS:
+        for colour in SEAT_COLOURS:
+            floor = f"{colour}_{wood}_display_case"
+            wall = f"{colour}_{wood}_wall_display_case"
+            write(
+                data / f"bibliocraft/horizon/block/{floor}.json",
+                {**display_case, "wall_block": f"bibliocraft:{wall}"},
+            )
+            write(data / f"bibliocraft/horizon/block/{wall}.json", wall_display_case)
+
+    # The disc rack: the floor form names the wall form (the item places either -
+    # an up click is the floor, a side click the wall, as a sign's item does), and
+    # the wall form has no item of its own (`DiscRackItem` is the floor one).
+    disc_rack = {
+        "template": "minecraft:white_glazed_terracotta",
+        "properties": {**wood_properties, "occludes": False},
+        "state_properties": {"waterlogged": {"type": "boolean"}},
+        "default_state": {"facing": "north", "waterlogged": "false"},
+        "shapes": disc_rack_shapes(),
+        "item": True,
+        "wall_block": "bibliocraft:wall_disc_rack",
+    }
+    wall_disc_rack = {
+        "template": "minecraft:white_glazed_terracotta",
+        "properties": {**wood_properties, "occludes": False},
+        "state_properties": {"waterlogged": {"type": "boolean"}},
+        "default_state": {"facing": "north", "waterlogged": "false"},
+        "shapes": wall_disc_rack_shapes(),
+        "item": False,
+    }
+    write(data / "bibliocraft/horizon/block/disc_rack.json", disc_rack)
+    write(data / "bibliocraft/horizon/block/wall_disc_rack.json", wall_disc_rack)
 
     # ---------------------------------------------------------------- recipes
     recipe_sources = {
-        "oak_bookcase": "wood/oak/bookcase.json",
-        "oak_shelf": "wood/oak/shelf.json",
-        "black_oak_seat": "color/black/wood/oak/seat.json",
+        "cookie_jar": "cookie_jar.json",
         "desk_bell": "desk_bell.json",
+        "dinner_plate": "dinner_plate.json",
+        "disc_rack": "disc_rack.json",
         "redstone_book": "redstone_book.json",
     }
+    for family in ("bookcase", "shelf", "potion_shelf", "table"):
+        for wood in WOODS:
+            recipe_sources[f"{wood}_{family}"] = f"wood/{wood}/{family}.json"
+    for wood in WOODS:
+        for family in ("fancy_clock", "grandfather_clock"):
+            recipe_sources[f"{wood}_{family}"] = f"wood/{wood}/{family}.json"
+    recipe_sources["typewriter"] = "typewriter.json"
+    recipe_sources["printing_table"] = "printing_table.json"
+    recipe_sources["iron_printing_table"] = "iron_printing_table.json"
+    for colour in SEAT_COLOURS:
+        recipe_sources[f"{colour}_typewriter"] = f"color/{colour}/typewriter.json"
+    for colour in SEAT_COLOURS:
+        for wood in WOODS:
+            recipe_sources[f"{colour}_{wood}_seat"] = (
+                f"color/{colour}/wood/{wood}/seat.json"
+            )
+    for metal in LAMP_METALS:
+        recipe_sources[f"fancy_{metal}_lamp"] = f"fancy_{metal}_lamp.json"
+        for colour in SEAT_COLOURS:
+            recipe_sources[f"{colour}_fancy_{metal}_lamp"] = (
+                f"color/{colour}/fancy_{metal}_lamp.json"
+            )
+    for metal in LANTERN_METALS:
+        recipe_sources[f"fancy_{metal}_lantern"] = f"fancy_{metal}_lantern.json"
+        for colour in SEAT_COLOURS:
+            recipe_sources[f"{colour}_fancy_{metal}_lantern"] = (
+                f"color/{colour}/fancy_{metal}_lantern.json"
+            )
+    for colour in SEAT_COLOURS:
+        for wood in WOODS:
+            recipe_sources[f"{colour}_{wood}_display_case"] = (
+                f"color/{colour}/wood/{wood}/display_case.json"
+            )
+    # The sword pedestal: one recipe per wool colour, all producing the same
+    # block with that colour's `dyed_color` component (the jar's own recipes).
+    for colour in SEAT_COLOURS:
+        recipe_sources[f"sword_pedestal_{colour}"] = (
+            f"color/{colour}/sword_pedestal.json"
+        )
     for name, relative in recipe_sources.items():
         recipe = json.loads(
             (generated / f"data/bibliocraft/recipe/{relative}").read_text()
         )
         write(data / f"bibliocraft/recipe/{name}.json", recipe)
+    # The page-cloning recipe's type is the mod's own crafting kind
+    # (`TypewriterPageCloningRecipe`). Upstream keeps the file in vanilla's
+    # namespace; the package refuses a mod adding recipe files there, so it
+    # lives in the mod's own `recipe/` (the type is what the loader reads).
+    copy_file(
+        generated / "data/minecraft/recipe/typewriter_page_cloning.json",
+        data / "bibliocraft/recipe/typewriter_page_cloning.json",
+    )
+    # The printing table's page-binding recipe (`PrintingTableBindingTypewriterPagesRecipe`):
+    # a mod-owned type the port reads itself.
+    copy_file(
+        generated / "data/bibliocraft/recipe/typewriter_pages_binding.json",
+        data / "bibliocraft/recipe/typewriter_pages_binding.json",
+    )
 
     # ------------------------------------------------------------------ loot
-    for name in ("oak_bookcase", "oak_shelf", "black_oak_seat", "desk_bell"):
+    looted = (
+        wood_family_ids("bookcase")
+        + wood_family_ids("potion_shelf")
+        + wood_family_ids("shelf")
+        + wood_family_ids("table")
+        + seat_matrix()
+        + lamp_matrix()
+        + lantern_matrix()
+        + display_case_matrix()
+        + wood_family_ids("fancy_clock")
+        + wood_family_ids("grandfather_clock")
+        + typewriter_ids()
+        + [
+            "cookie_jar",
+            "desk_bell",
+            "dinner_plate",
+            "disc_rack",
+            "iron_printing_table",
+            "printing_table",
+            "sword_pedestal",
+        ]
+    )
+    for name in looted:
         write(
             data / f"bibliocraft/loot_table/blocks/{name}.json",
             {
@@ -318,30 +1749,208 @@ def main() -> None:
                 "random_sequence": f"bibliocraft:blocks/{name}",
             },
         )
+    # The wall display case has no item of its own: it drops the floor one
+    # (`DatagenUtil.createDefaultTable(BCBlocks.DISPLAY_CASE.get(...))`).
+    for wood in WOODS:
+        for colour in SEAT_COLOURS:
+            wall = f"{colour}_{wood}_wall_display_case"
+            write(
+                data / f"bibliocraft/loot_table/blocks/{wall}.json",
+                {
+                    "type": "minecraft:block",
+                    "pools": [
+                        {
+                            "condition": {"type": "minecraft:survives_explosion"},
+                            "entries": [
+                                {
+                                    "type": "minecraft:item",
+                                    "name": f"bibliocraft:{colour}_{wood}_display_case",
+                                }
+                            ],
+                            "rolls": 1,
+                        }
+                    ],
+                    "random_sequence": f"bibliocraft:blocks/{wall}",
+                },
+            )
+    # The wall disc rack has no item of its own either: it drops the floor one.
+    write(
+        data / "bibliocraft/loot_table/blocks/wall_disc_rack.json",
+        {
+            "type": "minecraft:block",
+            "pools": [
+                {
+                    "condition": {"type": "minecraft:survives_explosion"},
+                    "entries": [
+                        {
+                            "type": "minecraft:item",
+                            "name": "bibliocraft:disc_rack",
+                        }
+                    ],
+                    "rolls": 1,
+                }
+            ],
+            "random_sequence": "bibliocraft:blocks/wall_disc_rack",
+        },
+    )
+    # The wall clock has no item of its own: it drops the fancy one
+    # (`DatagenUtil.createDefaultTable(BCBlocks.WALL_FANCY_CLOCK.get(...))`).
+    for wood in WOODS:
+        wall = f"{wood}_wall_fancy_clock"
+        write(
+            data / f"bibliocraft/loot_table/blocks/{wall}.json",
+            {
+                "type": "minecraft:block",
+                "pools": [
+                    {
+                        "condition": {"type": "minecraft:survives_explosion"},
+                        "entries": [
+                            {"type": "minecraft:item", "name": f"bibliocraft:{wood}_fancy_clock"}
+                        ],
+                        "rolls": 1,
+                    }
+                ],
+                "random_sequence": f"bibliocraft:blocks/{wall}",
+            },
+        )
 
     # ------------------------------------------------------------------ tags
     for tag, values in (
-        ("bookcases", ["bibliocraft:oak_bookcase"]),
-        ("shelves", ["bibliocraft:oak_shelf"]),
-        ("seats", ["bibliocraft:black_oak_seat"]),
+        ("bookcases", wood_family_ids("bookcase")),
+        ("shelves", wood_family_ids("shelf")),
+        ("potion_shelves", wood_family_ids("potion_shelf")),
+        ("seats", seat_matrix()),
+        ("tables", wood_family_ids("table")),
+        ("printing_tables", ["printing_table", "iron_printing_table"]),
     ):
-        write(data / f"bibliocraft/tags/block/{tag}.json", {"values": values})
-        write(data / f"bibliocraft/tags/item/{tag}.json", {"values": values})
+        write(
+            data / f"bibliocraft/tags/block/{tag}.json",
+            {"values": [f"bibliocraft:{name}" for name in values]},
+        )
+        write(
+            data / f"bibliocraft/tags/item/{tag}.json",
+            {"values": [f"bibliocraft:{name}" for name in values]},
+        )
     write(
         data / "minecraft/tags/block/mineable/axe.json",
         {
             "values": [
                 "#bibliocraft:bookcases",
+                "#bibliocraft:display_cases",
+                "#bibliocraft:potion_shelves",
                 "#bibliocraft:shelves",
                 "#bibliocraft:seats",
+                "#bibliocraft:tables",
+                "#bibliocraft:printing_tables",
+                "#bibliocraft:fancy_clocks",
+                "#bibliocraft:grandfather_clocks",
+                "bibliocraft:disc_rack",
+                "bibliocraft:wall_disc_rack",
             ]
         },
     )
     write(
         data / "minecraft/tags/block/mineable/pickaxe.json",
-        {"values": ["bibliocraft:desk_bell"]},
+        {
+            "values": [
+                "#bibliocraft:fancy_lamps",
+                "#bibliocraft:fancy_lanterns",
+                "#bibliocraft:typewriters",
+                "bibliocraft:cookie_jar",
+                "bibliocraft:desk_bell",
+                "bibliocraft:dinner_plate",
+                "bibliocraft:iron_printing_table",
+                "bibliocraft:sword_pedestal",
+            ]
+        },
     )
-    # Slice 2: what a bookcase keeps (`BCTags.Items.BOOKCASE_BOOKS`: every vanilla
+    # The typewriter's own tags (`BCTags.Blocks/Items.TYPEWRITERS`) and the
+    # paper tag its input slot accepts (`BCTags.Items.TYPEWRITER_PAPER`).
+    write(
+        data / "bibliocraft/tags/block/typewriters.json",
+        {"values": [f"bibliocraft:{name}" for name in typewriter_ids()]},
+    )
+    write(
+        data / "bibliocraft/tags/item/typewriters.json",
+        {"values": [f"bibliocraft:{name}" for name in typewriter_ids()]},
+    )
+    write(
+        data / "bibliocraft/tags/item/typewriter_paper.json",
+        {"values": ["minecraft:paper"]},
+    )
+    # The fancy lamps' own tag is nested per metal upstream (`fancy_lamps/gold`,
+    # `/iron`, `/copper`); copper is not carried, so only the two metals this
+    # port has are declared.
+    for metal in LAMP_METALS:
+        values = [f"bibliocraft:{name}" for name in lamp_names_for(metal)]
+        write(
+            data / f"bibliocraft/tags/block/fancy_lamps/{metal}.json",
+            {"values": values},
+        )
+        write(
+            data / f"bibliocraft/tags/item/fancy_lamps/{metal}.json",
+            {"values": values},
+        )
+    nested = [f"#bibliocraft:fancy_lamps/{metal}" for metal in LAMP_METALS]
+    write(data / "bibliocraft/tags/block/fancy_lamps.json", {"values": nested})
+    write(data / "bibliocraft/tags/item/fancy_lamps.json", {"values": nested})
+    # The fancy lanterns' tag is nested per metal too (`fancy_lanterns/gold`,
+    # `/iron`, `/copper`); copper and the soul variants are not carried.
+    for metal in LANTERN_METALS:
+        values = [f"bibliocraft:{name}" for name in lantern_names_for(metal)]
+        write(
+            data / f"bibliocraft/tags/block/fancy_lanterns/{metal}.json",
+            {"values": values},
+        )
+        write(
+            data / f"bibliocraft/tags/item/fancy_lanterns/{metal}.json",
+            {"values": values},
+        )
+    nested_lanterns = [
+        f"#bibliocraft:fancy_lanterns/{metal}" for metal in LANTERN_METALS
+    ]
+    write(data / "bibliocraft/tags/block/fancy_lanterns.json", {"values": nested_lanterns})
+    write(data / "bibliocraft/tags/item/fancy_lanterns.json", {"values": nested_lanterns})
+    # The display cases: both forms are blocks, only the floor form is an item
+    # (`BCTags.Blocks.DISPLAY_CASES` covers both holders, the item tag one).
+    write(
+        data / "bibliocraft/tags/block/display_cases.json",
+        {
+            "values": [
+                f"bibliocraft:{name}"
+                for name in display_case_matrix() + wall_display_case_matrix()
+            ]
+        },
+    )
+    write(
+        data / "bibliocraft/tags/item/display_cases.json",
+        {"values": [f"bibliocraft:{name}" for name in display_case_matrix()]},
+    )
+    # The clock family's tags: both block forms in `fancy_clocks` (the wall has
+    # no item), and the grandfather in its own block + item tag.
+    write(
+        data / "bibliocraft/tags/block/fancy_clocks.json",
+        {
+            "values": [
+                f"bibliocraft:{name}"
+                for wood in WOODS
+                for name in (f"{wood}_fancy_clock", f"{wood}_wall_fancy_clock")
+            ]
+        },
+    )
+    write(
+        data / "bibliocraft/tags/item/fancy_clocks.json",
+        {"values": [f"bibliocraft:{wood}_fancy_clock" for wood in WOODS]},
+    )
+    write(
+        data / "bibliocraft/tags/block/grandfather_clocks.json",
+        {"values": [f"bibliocraft:{wood}_grandfather_clock" for wood in WOODS]},
+    )
+    write(
+        data / "bibliocraft/tags/item/grandfather_clocks.json",
+        {"values": [f"bibliocraft:{wood}_grandfather_clock" for wood in WOODS]},
+    )
+    # What a bookcase keeps (`BCTags.Items.BOOKCASE_BOOKS`: every vanilla
     # bookshelf book, the lectern books, and the mod's own redstone book). The
     # jar's tag also lists optional foreign guide books; they are not in the
     # registry, so they are not declared.
@@ -359,19 +1968,111 @@ def main() -> None:
         data / "minecraft/tags/item/bookshelf_books.json",
         {"values": ["bibliocraft:redstone_book"]},
     )
+    # What a potion shelf keeps (`BCTags.Items.POTION_SHELF_POTIONS`): every
+    # vanilla bottle. The jar's tag also lists optional foreign bottles; they
+    # are not in the registry, so they are not declared (as the guide books).
+    write(
+        data / "bibliocraft/tags/item/potion_shelf_potions.json",
+        {
+            "values": [
+                "minecraft:potion",
+                "minecraft:splash_potion",
+                "minecraft:lingering_potion",
+                "minecraft:glass_bottle",
+                "minecraft:experience_bottle",
+                "minecraft:honey_bottle",
+                "minecraft:ominous_bottle",
+                "minecraft:dragon_breath",
+            ]
+        },
+    )
+    # What a cookie jar keeps (`BCTags.Items.COOKIE_JAR_COOKIES`): the vanilla
+    # cookie. The jar's tag also lists optional foreign cookies; they are not in
+    # the registry, so they are not declared (as the guide books and bottles).
+    write(
+        data / "bibliocraft/tags/item/cookie_jar_cookies.json",
+        {"values": ["minecraft:cookie"]},
+    )
+    # What a sword pedestal keeps (`BCTags.Items.SWORD_PEDESTAL_SWORDS`): the
+    # jar's tag is vanilla's sword tag, carried as the reference it declares.
+    write(
+        data / "bibliocraft/tags/item/sword_pedestal_swords.json",
+        {"values": ["#minecraft:swords"]},
+    )
+    # What a disc rack keeps (`BCTags.Items.DISC_RACK_DISCS`): the convention
+    # music-disc tag, supplied below because the pack ships no `c` tags, plus an
+    # optional foreign disk tag that is not in the registry (not declared).
+    write(
+        data / "bibliocraft/tags/item/disc_rack_discs.json",
+        {"values": ["#c:music_discs"]},
+    )
+    # The convention tag 26.3 does not ship: every vanilla music disc.
+    write(
+        data / "c/tags/item/music_discs.json",
+        {"values": [f"minecraft:music_disc_{name}" for name in MUSIC_DISCS]},
+    )
     # The seat recipe's wooden-rod ingredient, and the desk bell's iron and
     # redstone, in the 26.3 convention-tag form (the pack ships no `c` tags).
     write(data / "c/tags/item/rods/wooden.json", {"values": ["minecraft:stick"]})
     write(data / "c/tags/item/ingots/iron.json", {"values": ["minecraft:iron_ingot"]})
     write(data / "c/tags/item/dusts/redstone.json", {"values": ["minecraft:redstone"]})
+    # The printing table's binding ingredient (`#c:leathers`).
+    write(data / "c/tags/item/leathers.json", {"values": ["minecraft:leather"]})
+    # The fancy lamps' metal and glass: the recipes name `#c:ingots/gold`,
+    # `#c:nuggets/{gold,iron}`, `#c:glass_blocks` and `#c:glass_blocks/colorless`,
+    # and the coloured ones intersect `#c:glass_blocks` with `#c:dyed/<colour>`
+    # (the engine parses NeoForge's intersection shape), which is that colour's
+    # stained glass.
+    write(data / "c/tags/item/ingots/gold.json", {"values": ["minecraft:gold_ingot"]})
+    # The clock recipes' copper ingot.
+    write(data / "c/tags/item/ingots/copper.json", {"values": ["minecraft:copper_ingot"]})
+    # The typewriter recipes' iron block and black dye (`IPI/BDB/CCC`).
+    write(
+        data / "c/tags/item/storage_blocks/iron.json",
+        {"values": ["minecraft:iron_block"]},
+    )
+    write(data / "c/tags/item/dyes/black.json", {"values": ["minecraft:black_dye"]})
+    write(data / "c/tags/item/nuggets/gold.json", {"values": ["minecraft:gold_nugget"]})
+    write(data / "c/tags/item/nuggets/iron.json", {"values": ["minecraft:iron_nugget"]})
+    write(
+        data / "c/tags/item/glass_blocks.json",
+        {
+            "values": ["minecraft:glass", "minecraft:tinted_glass"]
+            + [f"minecraft:{colour}_stained_glass" for colour in SEAT_COLOURS]
+        },
+    )
+    write(
+        data / "c/tags/item/glass_blocks/colorless.json",
+        {"values": ["minecraft:glass", "minecraft:tinted_glass"]},
+    )
+    for colour in SEAT_COLOURS:
+        write(
+            data / f"c/tags/item/dyed/{colour}.json",
+            {
+                "values": [
+                    f"minecraft:{colour}_dye",
+                    f"minecraft:{colour}_stained_glass",
+                ]
+            },
+        )
+    # The fancy lanterns' glass: their recipes name `#c:glass_panes/colorless`.
+    write(
+        data / "c/tags/item/glass_panes/colorless.json",
+        {"values": ["minecraft:glass_pane"]},
+    )
 
-    # ------------------------------------------------------------- storage (slice 2)
+    # ------------------------------------------------------------- storage
     # The two content menus and the one item declaration are 26.3 SDK content:
     # `horizon/menu/` sizes the menu the block's container names, and
     # `horizon/item/` declares a plain item (the redstone book: one per stack,
-    # glowing, on vanilla's book item).
+    # glowing, on vanilla's book item). Every wood type of a family shares the
+    # family's block-entity type and menu.
     write(data / "bibliocraft/horizon/menu/bookcase.json", {"slots": 16})
     write(data / "bibliocraft/horizon/menu/shelf.json", {"slots": 4})
+    write(data / "bibliocraft/horizon/menu/potion_shelf.json", {"slots": 12})
+    write(data / "bibliocraft/horizon/menu/cookie_jar.json", {"slots": 8})
+    write(data / "bibliocraft/horizon/menu/disc_rack.json", {"slots": 9})
+    write(data / "bibliocraft/horizon/menu/printing_table.json", {"slots": 11})
     write(
         data / "bibliocraft/horizon/item/redstone_book.json",
         {
@@ -381,20 +2082,45 @@ def main() -> None:
             "components": {"minecraft:enchantment_glint_override": True},
         },
     )
+    # The typewriter page: one per stack (`TypewriterPageItem` `stacksTo(1)`).
+    write(
+        data / "bibliocraft/horizon/item/typewriter_page.json",
+        {"template": "minecraft:paper", "max_stack_size": 1},
+    )
 
     # --------------------------------------------------------- creative tab
+    # Upstream's tab order: every bookcase, potion shelf, shelf, table and seat
+    # (`BCCreativeTabs`), then the remaining items.
+    tab_items = (
+        wood_family_ids("bookcase")
+        + wood_family_ids("potion_shelf")
+        + wood_family_ids("shelf")
+        + wood_family_ids("table")
+        + seat_matrix()
+        + lamp_matrix()
+        + lantern_matrix()
+        + display_case_matrix()
+        + wood_family_ids("fancy_clock")
+        + wood_family_ids("grandfather_clock")
+        + typewriter_ids()
+        + [
+            "cookie_jar",
+            "desk_bell",
+            "dinner_plate",
+            "disc_rack",
+            "iron_printing_table",
+            "printing_table",
+            "sword_pedestal",
+            "redstone_book",
+            "typewriter_page",
+        ]
+    )
     write(
         data / "bibliocraft/horizon/creative_tab/bibliocraft.json",
         {
             "title": "Bibliocraft",
             "icon": "bibliocraft:oak_bookcase",
-            "items": [
-                "bibliocraft:oak_bookcase",
-                "bibliocraft:oak_shelf",
-                "bibliocraft:black_oak_seat",
-                "bibliocraft:desk_bell",
-                "bibliocraft:redstone_book",
-            ],
+            "items": [f"bibliocraft:{name}" for name in tab_items],
         },
     )
 

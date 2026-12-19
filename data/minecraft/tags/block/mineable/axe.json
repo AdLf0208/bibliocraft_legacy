@@ -1,7 +1,15 @@
 {
   "values": [
     "#bibliocraft:bookcases",
+    "#bibliocraft:display_cases",
+    "#bibliocraft:potion_shelves",
     "#bibliocraft:shelves",
-    "#bibliocraft:seats"
+    "#bibliocraft:seats",
+    "#bibliocraft:tables",
+    "#bibliocraft:printing_tables",
+    "#bibliocraft:fancy_clocks",
+    "#bibliocraft:grandfather_clocks",
+    "bibliocraft:disc_rack",
+    "bibliocraft:wall_disc_rack"
   ]
 }

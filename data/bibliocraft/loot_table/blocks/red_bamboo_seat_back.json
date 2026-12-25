@@ -1,0 +1,69 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bibliocraft:red_bamboo_small_seat_back",
+          "condition": {
+            "type": "minecraft:block_state_property",
+            "block": "bibliocraft:red_bamboo_seat_back",
+            "properties": {
+              "type": "small"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "bibliocraft:red_bamboo_raised_seat_back",
+          "condition": {
+            "type": "minecraft:block_state_property",
+            "block": "bibliocraft:red_bamboo_seat_back",
+            "properties": {
+              "type": "raised"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "bibliocraft:red_bamboo_flat_seat_back",
+          "condition": {
+            "type": "minecraft:block_state_property",
+            "block": "bibliocraft:red_bamboo_seat_back",
+            "properties": {
+              "type": "flat"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "bibliocraft:red_bamboo_tall_seat_back",
+          "condition": {
+            "type": "minecraft:block_state_property",
+            "block": "bibliocraft:red_bamboo_seat_back",
+            "properties": {
+              "type": "tall"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "bibliocraft:red_bamboo_fancy_seat_back",
+          "condition": {
+            "type": "minecraft:block_state_property",
+            "block": "bibliocraft:red_bamboo_seat_back",
+            "properties": {
+              "type": "fancy"
+            }
+          }
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "bibliocraft:blocks/red_bamboo_seat_back"
+}

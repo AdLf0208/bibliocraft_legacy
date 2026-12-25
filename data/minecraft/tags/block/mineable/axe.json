@@ -1,7 +1,21 @@
 {
   "values": [
     "#bibliocraft:bookcases",
+    "#bibliocraft:display_cases",
+    "#bibliocraft:labels",
+    "#bibliocraft:potion_shelves",
+    "#bibliocraft:tool_racks",
     "#bibliocraft:shelves",
-    "#bibliocraft:seats"
+    "#bibliocraft:seats",
+    "#bibliocraft:seat_backs",
+    "#bibliocraft:tables",
+    "#bibliocraft:printing_tables",
+    "#bibliocraft:fancy_clocks",
+    "#bibliocraft:grandfather_clocks",
+    "#bibliocraft:fancy_armor_stands/wood",
+    "#bibliocraft:fancy_signs",
+    "#bibliocraft:fancy_crafters",
+    "bibliocraft:disc_rack",
+    "bibliocraft:wall_disc_rack"
   ]
 }

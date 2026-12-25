@@ -6,11 +6,29 @@
 # bookcase a 16-slot, books-only block entity whose redstone book answers a
 # comparator by slot index, the shelf a plain 4-slot one, both with a content
 # menu, hopper access and contents that spill when broken, plus the
-# `redstone_book` item. The models are the upstream MIT assets; the
-# planks/wool/iron/stone textures they reference are vanilla's, so the package
-# ships no textures of its own. The seat entity, the desk bell's sound and
-# redstone answers, the table and the bookcase's enchanting-table bonus (its
-# hook is not dispatched at this pin) are deferred (notes.md).
+# `redstone_book` item; the bookcase also gives an enchanting table 0.125 per
+# filled slot. Slice 4 makes the desk bell ring: an empty-hand click rings it
+# and a neighbour change rings it while its support carries a signal, with the
+# upstream MIT sound carried in the package. Slice 6 adds the oak table: its
+# type and facing follow its table neighbours (none/one/straight/curve/three/
+# all), its collision is its shape, and its two slots (display, wool cloth)
+# spill when broken. Slice 7 carries every wooden family in all 12 wood types:
+# the bookcase, shelf and table exist per wood (one block-entity type and one
+# menu per family), the black seat exists per wood, and tables of different
+# woods connect. Slice 8 carries the seat colour matrix: all 16 colours in all
+# 12 wood types (192 seats), each with its colour's wool model and recipe. Slice
+# 9 carries the fancy lamps (gold/iron, clear + 16 colours, mounting by face,
+# lit while unpowered) and slice 10 the fancy lanterns (the same matrix and
+# states; redstone does not touch them - an empty-hand click extinguishes one
+# and a firestarter relights it). The models are the upstream MIT assets; the
+# planks/wool/iron/stone/candle textures they reference are vanilla's, and the
+# lantern templates' glass texture is upstream's own MIT file, so the package
+# ships exactly one texture. Slice 15 adds the dinner plate: a one-slot food
+# container whose `progress` state a click fills, bites and eats.
+# The seat entity is deferred (notes.md). Slice 18 adds the typewriter: the
+# clear and 16 coloured blocks, a two-slot block entity (paper in, the page
+# out), the `paper` state the typed page drives, the /bibliocraft typewriter
+# command replacing its client screen, and the page-cloning recipe.
 #
 # Licence: MIT, read from the upstream repository's `LICENSE` (rank 0,
 # permissive). `LICENSE` and `LICENSE-NOTICE.md` travel inside the package.
@@ -19,16 +37,65 @@ id = "bibliocraft"
 name = "Bibliocraft Legacy"
 # The port's own version, not the original mod's 26.1.2-1.7.1: this is the first
 # publication of the SDK package (there was no `.hnmod` submission to supersede).
-version = "0.2.3"
+version = "0.2.27"
 description = """A port of Bibliocraft Legacy for Horizon. Slice 1 carries the oak bookcase, the oak
 shelf, the black oak seat and the desk bell with their block states (facing and waterlogged, the
 seat's occupied), their shapes transcribed from upstream, their items, self-drop loot, the upstream
 recipes, the block and item tags and one Bibliocraft creative tab. Slice 2 makes the bookcase a
 16-slot, books-only container opened by a click, whose redstone books answer a comparator by slot
 index, and the shelf a plain 4-slot one; both reach hoppers on every face and spill their contents
-when broken, and the redstone book item arrives with its shapeless recipe. The seat entity, the
-desk bell's bell sound and redstone answers, the bookcase's enchanting-table bonus, the other 11 wood
-types and 15 seat colours, and the table are not ported yet."""
+when broken, the redstone book item arrives with its shapeless recipe, and the bookcase gives an
+enchanting table 0.125 per filled slot, and the desk bell rings on an empty-hand
+click and on a neighbour change while its support carries a redstone signal,
+with its upstream ring carried in the package, and the oak table connects its
+type and facing to its table neighbours (its collision is its shape; its
+display and cloth slots spill when it breaks). Every wooden family now exists in all 12 wood
+types (one block-entity type and one menu per family), tables of different wood types connect
+to each other, and every seat colour exists in every wood type (192 seats, each with its
+colour's wool model and recipe). The fancy lamps are in: gold and iron, clear or in any
+of the 16 colours, each standing, hanging or wall-mounted by the face it is placed
+against, lit while unpowered (15 light) and dark while powered. The fancy lanterns are
+in too: gold and iron, clear or in any of the 16 colours, the same three mounting types,
+but their light answers the use click, not redstone - an empty-hand click extinguishes
+one and a firestarter relights it. The display cases are in as well: one per colour and
+wood type in a floor and a wall form, each a one-slot case a click opens, swaps with the
+hand and closes, the wall form placed by a side click from the same item. The potion
+shelves are in too: a 12-slot, potion-only shelf in every wood type whose menu opens by a
+click and whose cells each swap with the hand when clicked. The cookie jar is in as well:
+an 8-slot, cookie-only jar whose menu opens by a click, whose open state a comparator
+answers, and whose cookies spill when it breaks. The disc racks are in as well: a 9-slot,
+disc-only rack and its wall form (one item places either), whose hit slots swap with the
+hand, whose menu opens by a click and whose discs spill when it breaks. The dinner
+plates are in as well: a one-slot plate whose food a click fills, bites and eats. The clocks
+are in as well: the fancy, wall and grandfather forms in every wood type, their block entity
+following the day time, with triggers that chime and pulse redstone (the client clock screen is
+replaced by the /bibliocraft clock command). The typewriters are in too: the clear block and
+all sixteen colours, a two-slot block entity whose paper input and page output are reachable by
+hoppers (the page only from below) and whose typed page drives its `paper` state; the client
+screen is replaced by the /bibliocraft typewriter command, and a written page plus paper clones
+in a crafting grid. The printing tables are in as well: the clear and the iron one
+share one block entity and an 11-slot menu where written typewriter pages and a
+leather bind into a written book. The labels are in as well: one per wood type, a three-slot
+container whose sneak click opens its menu and whose plain click is forwarded to the block
+behind it, its cell lit by the light of the stored blocks. The fancy armour stands are in as
+well: the two-block stand of every wood type and the iron one, four equipment slots with their
+menu, the upper half written by the item and removed with the lower. The tool racks are in as
+well: the wall-mounted rack of every wood type, four tool-only slots of one item each, a 2 x 2
+menu, and a click that swaps the hand with the cell it lands on from the rack's facing side.
+The fancy signs are in as well: the floor and the wall form of every wood type, holding two
+faces of sixteen lines that the /bibliocraft sign command edits, with honeycomb waxing, axe
+unwaxing and the Dinnerbone flip. The fancy crafters are in too: one per wood type, a 3 x 3
+crafting grid with its result in an 18-slot menu that crafts as a crafting table's, eight
+storage slots, a comparator answer of the filled cells, a powered state bound from its
+neighbours, and an auto-craft that pushes its result into the container it faces and consumes
+its grid while powered. The seat backs are in as well: one block per colour and wood type
+carrying five type items (small, raised, flat, tall, fancy) that place it, a block that
+survives on a seat only and drops the item its type names. The clipboards are in as well: a
+facing block entity whose pages of nine lines and nine checkboxes (up to fifty pages) are
+edited through the /bibliocraft clipboard command, copied from the item on placement and
+given back on the drop. The slotted books are in as well: a held one-slot container stored on the stack's minecraft:container component, opened by a use click,
+whose other copies in the inventory are view-only.
+The seat entity is not ported yet."""
 authors = ["Minecraftschurli", "IchHabeHunger54", "AdLf0208"]
 # The content API line: exact and checked. This package carries content beside
 # its (test-only) model, so the capability is a real claim; it is also the one
@@ -43,6 +110,6 @@ side = "both"
 capabilities = ["registries"]
 
 [native]
-game = "26.3"
-horizon = "0a875da91dbb0fdcb7ba8c42c11341aa229af51a"
-mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
+game = "26.4.1"
+horizon = "ee172b7b26ebc080a62d0914363e5e3c4de68c84"
+mixins = "4b21053b491513f3991272cca1898e39889de06c"

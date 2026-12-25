@@ -1,5 +1,13 @@
 {
   "values": [
-    "bibliocraft:desk_bell"
+    "#bibliocraft:fancy_lamps",
+    "#bibliocraft:fancy_lanterns",
+    "#bibliocraft:typewriters",
+    "bibliocraft:cookie_jar",
+    "bibliocraft:desk_bell",
+    "bibliocraft:dinner_plate",
+    "bibliocraft:iron_fancy_armor_stand",
+    "bibliocraft:iron_printing_table",
+    "bibliocraft:sword_pedestal"
   ]
 }

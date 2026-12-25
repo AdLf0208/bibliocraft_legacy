@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bibliocraft:mangrove_fancy_sign"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "bibliocraft:blocks/mangrove_fancy_sign"
+}

@@ -1,0 +1,69 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "bibliocraft:black_birch_small_seat_back",
+          "condition": {
+            "type": "minecraft:block_state_property",
+            "block": "bibliocraft:black_birch_seat_back",
+            "properties": {
+              "type": "small"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "bibliocraft:black_birch_raised_seat_back",
+          "condition": {
+            "type": "minecraft:block_state_property",
+            "block": "bibliocraft:black_birch_seat_back",
+            "properties": {
+              "type": "raised"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "bibliocraft:black_birch_flat_seat_back",
+          "condition": {
+            "type": "minecraft:block_state_property",
+            "block": "bibliocraft:black_birch_seat_back",
+            "properties": {
+              "type": "flat"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "bibliocraft:black_birch_tall_seat_back",
+          "condition": {
+            "type": "minecraft:block_state_property",
+            "block": "bibliocraft:black_birch_seat_back",
+            "properties": {
+              "type": "tall"
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "bibliocraft:black_birch_fancy_seat_back",
+          "condition": {
+            "type": "minecraft:block_state_property",
+            "block": "bibliocraft:black_birch_seat_back",
+            "properties": {
+              "type": "fancy"
+            }
+          }
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "bibliocraft:blocks/black_birch_seat_back"
+}

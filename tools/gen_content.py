@@ -30,10 +30,14 @@ bookcase's enchanting-table filled count (its hook's counting yields 0 in a real
 launch at the pin), and the rest of the furniture.
 Models are the upstream MIT assets, adapted to 26.3: they reference vanilla
 plank/wool/candle textures, and the fancy lantern templates reference the mod's
-own MIT `fancy_lantern_glass` texture, which is the port's only carried texture.
+own MIT `fancy_lantern_glass` texture. Three textures are painted here with our
+own pixels instead of copied: `fancy_crafter_glass.png`, `gold_chain.png` and
+`typewriter_page.png` (the upstream files were edits of vanilla glass, iron
+chain and paper), so the package carries no Mojang-derived texture bytes.
 
 Usage:
     python3 tools/gen_content.py --upstream ../_shared/upstream/bibliocraft
+    python3 tools/gen_content.py --upstream ../_shared/upstream/bibliocraft --check
 
 Since 0.2.0 (the SDK package) the tool writes the package root's `assets/` and
 `data/`; the upstream checkout is deleted after the findings are recorded, so
@@ -45,6 +49,9 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import struct
+import tempfile
+import zlib
 from pathlib import Path
 
 BOOKCASE_NORTH = [
@@ -671,6 +678,111 @@ def copy_file(source: Path, target: Path) -> None:
     shutil.copyfile(source, target)
 
 
+# Our own glass tint for the mod's panes (light, mid, dark shade, deep shade):
+# the originals upstream shipped were edits of Minecraft's `block/glass.png`
+# (same four colours, same glints), which a package may not carry.
+OUR_GLASS = {
+    "L": (222, 236, 244, 255),
+    "M": (188, 214, 228, 255),
+    "D": (146, 182, 203, 255),
+    "K": (108, 143, 167, 255),
+}
+
+# Our own typewriter page (the upstream texture was vanilla `item/paper.png`
+# with text lines drawn over it): a bordered parchment sheet with dark ink
+# lines, drawn in our own palette and silhouette so no Mojang-derived pixels
+# ship. Used as the item's `layer0`.
+OUR_PAGE = {
+    "o": (96, 86, 70, 255),
+    "L": (247, 241, 222, 255),
+    "p": (232, 223, 198, 255),
+    "s": (184, 171, 140, 255),
+    "d": (72, 58, 42, 255),
+}
+OUR_PAGE_ROWS = [
+    "................",
+    "..oooooooooooo..",
+    "..oLLLLLLLLLLo..",
+    "..oLppppppppLo..",
+    "..oLddddddddLo..",
+    "..oLppppppppLo..",
+    "..oLddddddddLo..",
+    "..oLppppppppLo..",
+    "..oLddddddddLo..",
+    "..oLppppppppLo..",
+    "..oLddddddddLo..",
+    "..oLppppppppLo..",
+    "..osssssssssso..",
+    "..oooooooooooo..",
+    "................",
+    "................",
+]
+
+# Our own gold chain (the upstream texture was a gold recolour of vanilla
+# `block/iron_chain.png`, same link pixels): a hand-drawn interlocking link
+# column in our own palette and pattern. The lantern templates sample the
+# top-left 6x3 pixels, which hold the first link.
+OUR_CHAIN = {
+    "d": (132, 88, 20, 255),
+    "g": (196, 146, 40, 255),
+    "l": (242, 206, 92, 255),
+    "h": (255, 236, 164, 255),
+}
+OUR_CHAIN_ROWS = [
+    ".gllg.",
+    "gl..lg",
+    "gl..lg",
+    ".gllg.",
+    "..gg..",
+    "..dd..",
+    ".gllg.",
+    "gl..lg",
+    "gl..lg",
+    ".gllg.",
+    "..gg..",
+    "..dd..",
+    ".gllg.",
+    "gl..lg",
+    "gl..lg",
+    ".gllg.",
+]
+
+
+def write_png(path: Path, pixels: list[list[tuple[int, int, int, int]]]) -> None:
+    """Write an RGBA PNG deterministically with the standard library only."""
+    height = len(pixels)
+    width = len(pixels[0])
+    raw = b"".join(
+        b"\x00" + b"".join(bytes(pixel) for pixel in row) for row in pixels
+    )
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        crc = zlib.crc32(kind + data) & 0xFFFFFFFF
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", crc)
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(raw, 9))
+        + chunk(b"IEND", b"")
+    )
+
+
+def paint_texture(path: Path, rows: list[str], palette: dict) -> None:
+    """Write a 16x16 texture from rows of palette keys (`.` transparent).
+
+    `rows` covers the texture's top-left `len(rows)` by `len(rows[0])` region;
+    the rest of the 16x16 canvas is transparent.
+    """
+    pixels = [[(0, 0, 0, 0) for _ in range(16)] for _ in range(16)]
+    for y, line in enumerate(rows):
+        for x, key in enumerate(line):
+            if key != ".":
+                pixels[y][x] = palette[key]
+    write_png(path, pixels)
+
+
 def wood_family_ids(family: str) -> list[str]:
     """Every `<wood>_<family>` block id, in upstream's wood order."""
     return [f"{wood}_{family}" for wood in WOODS]
@@ -813,29 +925,43 @@ def lamp_shapes() -> dict:
     return {"properties": ["type", "facing"], "values": values}
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--upstream",
-        type=Path,
-        default=Path(__file__).resolve().parents[2]
-        / "_shared/upstream/bibliocraft",
-    )
-    parser.add_argument(
-        # The package root: since the SDK migration (0.2.0) the carried content
-        # lives at the root of the flat `.hmod` (`assets/` + `data/`), beside
-        # `src/` and the one root `horizon-mod.toml`. There is no `content/` any
-        # more — the retired tree is evidence under `_shared/evidence/bibliocraft/`.
-        "--out",
-        type=Path,
-        default=Path(__file__).resolve().parents[1],
-    )
-    args = parser.parse_args()
-    upstream = args.upstream.resolve()
-    out = args.out.resolve()
-    if not (upstream / "gradle.properties").exists():
-        raise SystemExit(f"no upstream checkout at {upstream}")
+def check_tree(upstream: Path, out: Path) -> int:
+    """Regenerate into a scratch directory and compare with `out/assets` and
+    `out/data` byte-for-byte; return 0 when they match, 1 on any difference."""
+    with tempfile.TemporaryDirectory(prefix="bibliocraft-gen-check-") as tmp:
+        fresh = Path(tmp)
+        generate(upstream, fresh)
+        differences: list[str] = []
+        for top in ("assets", "data"):
+            old_root = out / top
+            new_root = fresh / top
+            old_files = {
+                p.relative_to(old_root): p
+                for p in old_root.rglob("*")
+                if p.is_file()
+            }
+            new_files = {
+                p.relative_to(new_root): p
+                for p in new_root.rglob("*")
+                if p.is_file()
+            }
+            for rel in sorted(old_files.keys() | new_files.keys()):
+                if rel not in old_files:
+                    differences.append(f"missing: {top}/{rel}")
+                elif rel not in new_files:
+                    differences.append(f"stale: {top}/{rel}")
+                elif old_files[rel].read_bytes() != new_files[rel].read_bytes():
+                    differences.append(f"differs: {top}/{rel}")
+        for line in differences:
+            print(line)
+        if differences:
+            print(f"gen_content.py --check: {len(differences)} difference(s)")
+            return 1
+        print("gen_content.py --check: assets/ and data/ match the generator")
+        return 0
 
+
+def generate(upstream: Path, out: Path) -> None:
     assets = out / "assets/bibliocraft"
     data = out / "data"
     generated = upstream / "src/main/generated"
@@ -872,11 +998,25 @@ def main() -> None:
         resources / "assets/bibliocraft/models/block/template/fancy_crafter.json",
         assets / "models/block/template/fancy_crafter.json",
     )
-    for name in ("back", "glass", "left", "right"):
+    for name in ("back", "left", "right"):
         copy_file(
             resources / f"assets/bibliocraft/textures/block/fancy_crafter_{name}.png",
             assets / f"textures/block/fancy_crafter_{name}.png",
         )
+    # Our own pane (the upstream `fancy_crafter_glass.png` was an edit of
+    # vanilla `block/glass.png`); painted in `OUR_GLASS`, used by the 12x6 UV.
+    paint_texture(
+        assets / "textures/block/fancy_crafter_glass.png",
+        [
+            "LLLLLLLLLLLM",
+            "L.LL.......D",
+            "L..M.......D",
+            "L..........K",
+            "M..........K",
+            "MMDDDDDDDDMM",
+        ],
+        OUR_GLASS,
+    )
     for wood in WOODS:
         copy_file(
             generated / f"assets/bibliocraft/models/block/wood/{wood}/fancy_crafter.json",
@@ -1049,12 +1189,14 @@ def main() -> None:
         resources / "assets/bibliocraft/textures/block/fancy_lantern_glass.png",
         assets / "textures/block/fancy_lantern_glass.png",
     )
-    # The hanging gold lantern models reference `bibliocraft:block/gold_chain`
-    # (upstream's MIT texture): the ee172b7 packer rejects a model texture id
-    # in the mod's namespace whose file is absent from the package.
-    copy_file(
-        resources / "assets/bibliocraft/textures/block/gold_chain.png",
+    # The hanging gold lantern models reference `bibliocraft:block/gold_chain`:
+    # the ee172b7 packer rejects a model texture id in the mod's namespace whose
+    # file is absent from the package. Upstream's file is a gold recolour of
+    # vanilla `block/iron_chain.png`, so we paint our own chain instead.
+    paint_texture(
         assets / "textures/block/gold_chain.png",
+        OUR_CHAIN_ROWS,
+        OUR_CHAIN,
     )
     for kind in LAMP_TYPES:
         copy_file(
@@ -1107,8 +1249,7 @@ def main() -> None:
     )
     # The typewriter: the eight shared templates (the paper on the platen
     # grows line by line), the clear block's eight children, each colour's
-    # eight, and the two MIT textures (the platen paper and the page item)
-    # with the page item model.
+    # eight, the MIT platen paper, our own page item texture and its model.
     for index in range(8):
         copy_file(
             resources / f"assets/bibliocraft/models/block/template/typewriter/{index}.json",
@@ -1128,9 +1269,10 @@ def main() -> None:
         resources / "assets/bibliocraft/textures/block/typewriter_paper.png",
         assets / "textures/block/typewriter_paper.png",
     )
-    copy_file(
-        resources / "assets/bibliocraft/textures/item/typewriter_page.png",
+    paint_texture(
         assets / "textures/item/typewriter_page.png",
+        OUR_PAGE_ROWS,
+        OUR_PAGE,
     )
     copy_file(
         generated / "assets/bibliocraft/models/item/typewriter_page.json",
@@ -2991,6 +3133,38 @@ def main() -> None:
     # the package's only identity (id, version, api, capabilities and the exact
     # `[native]` pins), and a generator that rewrote it would drop the pins.
     # This tool owns `assets/` and `data/` only.
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--upstream",
+        type=Path,
+        default=Path(__file__).resolve().parents[2]
+        / "_shared/upstream/bibliocraft",
+    )
+    parser.add_argument(
+        # The package root: since the SDK migration (0.2.0) the carried content
+        # lives at the root of the flat `.hmod` (`assets/` + `data/`), beside
+        # `src/` and the one root `horizon-mod.toml`. There is no `content/` any
+        # more — the retired tree is evidence under `_shared/evidence/bibliocraft/`.
+        "--out",
+        type=Path,
+        default=Path(__file__).resolve().parents[1],
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="regenerate into a scratch tree and fail if assets/ or data/ differ",
+    )
+    args = parser.parse_args()
+    upstream = args.upstream.resolve()
+    out = args.out.resolve()
+    if not (upstream / "gradle.properties").exists():
+        raise SystemExit(f"no upstream checkout at {upstream}")
+    if args.check:
+        raise SystemExit(check_tree(upstream, out))
+    generate(upstream, out)
 
 
 if __name__ == "__main__":

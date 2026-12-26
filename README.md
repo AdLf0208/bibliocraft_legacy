@@ -1,8 +1,8 @@
 # Bibliocraft Legacy — Horizon port
 
 A clean-room Rust/content port of **Bibliocraft Legacy 26.1.2-1.7.1**
-(`MinecraftschurliMods/Bibliocraft-Legacy`, MIT) for Minecraft 26.3 on
-Horizon's pinned SDK build `7ec3f5b`.
+(`MinecraftschurliMods/Bibliocraft-Legacy`, MIT) for Minecraft 26.4.1 on
+Horizon's pinned SDK build `ee172b7`.
 
 What the port implements so far, family by family:
 
@@ -129,7 +129,11 @@ bibliocraft.hmod            # the deliverable: code + content in one file
 ```
 
 `assets/` and `data/` are the carried content; `tools/gen_content.py`
-regenerates them from an upstream checkout (tag `26.1.2-1.7.1`).
+regenerates them from an upstream checkout (tag `26.1.2-1.7.1`), and
+`--check` verifies the tree matches the generator byte-for-byte. Three
+textures are the port's own generated art rather than upstream or
+Mojang-derived pixels: `fancy_crafter_glass.png`, `gold_chain.png` and
+`typewriter_page.png`.
 `tools/craft_check.py` drives the recipes in a real crafting table inside the
 e2e.
 
@@ -147,11 +151,12 @@ ports/tools/gh-slice.sh mirror bibliocraft <run-id>   # logs, shots, the deliver
 
 The workflow runs `cargo fmt --check`, `cargo test`, `cargo clippy --all-targets
 -- -D warnings`, the package twice (byte-identical), `cargo horizon-mod check`
-and `fits --build 7ec3f5b`, then `tools/e2e.sh` with the inverted `SELFTEST`
+and `fits --build ee172b7`, then `tools/e2e.sh` with the inverted `SELFTEST`
 leg. The launcher is the only thing that compiles the native half for play.
 
 ## Licence
 
 Upstream and this port are MIT. The port is **local-only until publishing is
-approved** (ARCHITECTURE.md §8); the carried models, texture, sounds and lang
-are upstream assets.
+approved** (ARCHITECTURE.md §8); the carried models, sounds and lang are
+upstream assets, and the three repainted textures are the port's own generated
+art (no Mojang-derived texture bytes).

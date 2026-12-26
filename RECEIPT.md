@@ -1,11 +1,11 @@
-# Package receipt — bibliocraft 0.2.27
+# Package receipt — bibliocraft 0.2.28
 
 | field | value |
 |---|---|
-| version | `0.2.27` |
+| version | `0.2.28` |
 | file | `bibliocraft.hmod` |
-| bytes | 5,026,587 |
-| sha256 | `824c2494969370c74a3830ff4f36099e5dbd7e9f55958a0687b6d9f55ccf35b3` |
+| bytes | 5,026,423 |
+| sha256 | `440333ef16dd956750907243e954431b7884a9f28a3234353d6305a3957a3996` |
 | source | this tag — the tree here is the source that produced the archive |
 | game | 26.3 |
 | horizon | `ee172b7b26ebc080a62d0914363e5e3c4de68c84` |

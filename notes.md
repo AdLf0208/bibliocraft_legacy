@@ -5145,4 +5145,127 @@ Visual: screenshots read-open 1 frame(s), sha256 04ae094f7151f753453e129399cc483
 
 CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; GHSLICE_ADMISSION_BYPASS=1 queue-backlog bypass on runs 51676230224/51688743486/51692414319/51698567811, run 51707016634 github-ok); single backend: no other backend tried
 
-CF: not-applicable (pre-publish strict gate: the publish step follows this gate, evidence appended below)
+PR 4026 https://github.com/horizon-rust/horizon-mods/pull/4026
+ROUTE_DECISION backend=cloudflare kind=release_validation_result mod=bibliocraft version=0.2.27 build=8e589b60-9123-4ea5-88ba-3ec41d9b3fd2 trigger=push_event outcome=success version_id=b5ba555d-4c68-4031-a24a-b509ac501d50 sha256=824c2494969370c74a3830ff4f36099e5dbd7e9f55958a0687b6d9f55ccf35b3 size=5026587
+BUILD_UUID=8e589b60-9123-4ea5-88ba-3ec41d9b3fd2
+VERSION_ID=b5ba555d-4c68-4031-a24a-b509ac501d50
+LIVE_VALIDATION=PASS mod=bibliocraft version=0.2.27 sha256=824c2494969370c74a3830ff4f36099e5dbd7e9f55958a0687b6d9f55ccf35b3 size_bytes=5026587
+EXIT:0
+
+## Slice 28 — texture compliance: own-generated page, chain and crafter glass (0.2.28, 2026-12-26)
+
+The PR reviewer blocked #4026 (0.2.27) because the package shipped Mojang-derived
+textures: `assets/bibliocraft/textures/item/typewriter_page.png` was vanilla
+`item/paper.png` with text lines drawn over it, and
+`assets/bibliocraft/textures/block/gold_chain.png` was a gold recolour of vanilla
+`block/iron_chain.png` (identical link pixels). A full scan of all 26 package
+textures against the prepared 26.4.1 assets also found a third stale copy:
+`assets/bibliocraft/textures/block/fancy_crafter_glass.png` was still the
+upstream file (an edit of vanilla `block/glass.png`) because `gen_content.py`
+had been changed to paint `OUR_GLASS` without regenerating the committed asset.
+
+**Fix (own generated art, no vanilla references needed):** `tools/gen_content.py`
+now paints all three textures with its own deterministic pixel palettes and
+patterns (`OUR_PAGE`, `OUR_CHAIN`, `OUR_GLASS`) instead of copying upstream's
+files; the unused `lantern_model` helper was removed. The page is a bordered
+parchment sheet with dark ink lines (own silhouette, 16x16), the gold chain is a
+hand-drawn interlocking link column in gold tones (top-left 6x3 holds the first
+link the lantern templates sample), and the crafter glass is our own 12x6 pane
+tint. `gen_content.py --check` regenerates into a scratch tree and compares
+`assets/` and `data/` byte-for-byte: it was RED before the fix (3 differences)
+and is GREEN after (exit 0).
+
+| texture | old sha256 (0.2.27) | new sha256 (0.2.28) |
+|---|---|---|
+| `block/typewriter_page.png` → `item/typewriter_page.png` | `382f144dbcd068ce69d9aac11800baf82610cfcb85da5e335b416b8c45f1a3d1` | `fcc54ad719404c677fc8ef4173c01ba7db6390235bf6ae976813746a48f159ff` |
+| `block/gold_chain.png` | `3694ae06d2ca83c2ed37c7c18af6f883be86305c1e2d15712bb090b188f1c5a5` | `d46a08aac98606edd60d30afe3a137206ff523f78a27601dc39c13609f7cf134` |
+| `block/fancy_crafter_glass.png` | `c5068d89db8de36ccf66cb2accbeaf778f8f64180f662ba90e79d70956f7bbd9` | `d7f20ded76ceef4c1f4b6b55c780047c8a810e3382335bce35185c65930f0587` |
+
+**Scan result:** all 26 textures in the delivered 0.2.28 `.hmod` were compared
+against the prepared Minecraft 26.4.1 assets (byte sha256 + exact RGBA pixels +
+alpha-mask/luminance structure): zero are byte- or pixel-identical to any
+vanilla texture; the only structural matches were the known three now
+repainted. The new page has 0.391 best pixel match against vanilla, the chain
+0.781 and the glass 0.863 (normal unrelated 16x16 art). Package listing confirms
+the three generator hashes above and no other Mojang-derived bytes; the 23
+remaining textures are upstream's own MIT art (fancy lantern/display case glass,
+disc rack, sword pedestal, clock hand, typewriter platen paper, fancy sign,
+cookie jar, crafter back/left/right, printing tables, iron armor stand,
+clipboard). `README.md`/`CONTENT.md` and the generator docstring now say the
+three textures are the port's own generated art.
+
+**Harness flake fixed (not product behaviour):** the first hosted run at
+0.2.28 (51893750625) passed the ladder and package but failed in the pre-existing
+fancy-lamp phase: `FAIL: cannot place bibliocraft:red_fancy_gold_lamp at
+24,81,22` (`no visible face ... it needs a solid neighbour in reach`). Root
+cause: `place_lamp_at` teleported the player to y=$2 (81 for hanging/wall lamps)
+above the y=79 platform, so during the 4-tick wait the player was still falling;
+from above the ceiling stone's bottom face is hidden by its front face, and
+`aim_block` could not see the required face. The helper now stands the player
+on the platform (y=80) with a 6-tick wait; the hanging/wall/standing lamp
+placements pass in run 51895394887. This is a harness timing fix only; the
+package bytes are unchanged between the two runs.
+
+### Red → green, hosted (GitHub Actions, `test/github-actions-bibliocraft`)
+
+| run | result |
+|---|---|
+| 51893750625 | ladder GREEN (`fmt EXIT:0`; 126 passed; clippy `EXIT:0` 0 warnings; package x2 identical **5,026,423 B** sha256 `440333ef…3996`, `CHECK_EXIT=0`, `FITS_EXIT=0`); e2e failed on the lamp placement race (`FAIL: cannot place bibliocraft:red_fancy_gold_lamp at 24,81,22`), `SHOT_GATE=SKIP reason=e2e-failure` |
+| **51895394887** | **GREEN** (headSha `343f8626a48a0c70f79b6c0bc2f4b5814887d7e1`): `fmt EXIT:0`; **126 passed, 0 failed**; clippy `EXIT:0`, 0 warnings; package x2 `BUILD_CMP=identical`, **5,026,423 B**, sha256 **`440333ef16dd956750907243e954431b7884a9f28a3234353d6305a3957a3996`**, `CHECK_EXIT=0`, `FITS_EXIT=0`; e2e default `PASS` + `EXIT:0`; inverted `SELFTEST=1` `EXIT:1`; `SHOT_GATE=PASS` frames=24 |
+
+Logs mirrored under `ports/_shared/evidence/github-actions-probes/bibliocraft/run-51895394887/`
+(`fmt.log`, `unit.log`, `clippy.log`, `package-build.log`, `package-2.log`,
+`package-manifest.txt`, `package-check.log`, `package-fits.log`, `e2e-human.log`,
+`e2e-selftest.log`, `shot-gate.txt`, `verdict.txt`); shots manifest under
+`ports/_shared/evidence/bibliocraft/shots-51895394887/shots-manifest.txt`, verdict
+in `shots-verdict-51895394887.txt`; 103 older residual PNGs swept and recorded in
+`ports/_shared/evidence/SCREENSHOT-HASHES.txt`.
+
+### Coverage (this slice)
+
+| family | state |
+|---|---|
+| `typewriter_page.png` item texture | fixed: own generated bordered parchment with ink lines; rendered in the printing-table screenshot hotbar; zero vanilla bytes |
+| `gold_chain.png` hanging lantern chain | fixed: own generated gold interlocking links; rendered gold on the hanging lantern in `lanterns.png`; zero vanilla bytes |
+| `fancy_crafter_glass.png` crafter panes | fixed: regenerated with the generator's own `OUR_GLASS`; rendered in `fancy-crafter.png`; zero vanilla bytes |
+| all other 23 carried textures | scanned: upstream MIT originals, zero vanilla byte/pixel copies |
+| product behaviour (126 tests, all e2e families) | unchanged; full hosted e2e PASS + SELFTEST inverted |
+| seat entity / bookcase enchanting filled count | unchanged `blocked(start_riding_target Target::General)` / `blocked(count_bookshelves)` |
+
+### Verification (0.2.28)
+
+| check | result |
+|---|---|
+| `tools/gen_content.py --upstream … --check` | exit 0 (`assets/ and data/ match the generator`) |
+| `cargo fmt --check` (hosted 51895394887) | `EXIT:0` |
+| `cargo test` (hosted 51895394887) | **126 passed, 0 failed** (`unit.log` `EXIT:0`) |
+| `cargo clippy --all-targets -- -D warnings` (hosted) | `EXIT:0`, 0 warnings |
+| package x2 (hosted) | `BUILD_CMP=identical`, **5,026,423 B**, sha256 `440333ef…3996` |
+| `cargo horizon-mod check` / `fits --build ee172b7` | `CHECK_EXIT=0` / `FITS_EXIT=0` |
+| e2e default / inverted SELFTEST | `PASS` + `EXIT:0` / `EXIT:1` (naming the slotted book) |
+| shots | 24 PNGs exported, `SHOT_GATE=PASS`; all 24 read-open with verdict (`shots-verdict-51895394887.txt`), PNGs deleted |
+| package texture audit | 26 entries, zero vanilla byte/pixel copies, 3 own-generated shas match generator |
+| `verify-sdk-package.py bibliocraft` | 1/1 |
+| `check-slice.py bibliocraft --strict --shots` | ok (CF gate after publish) |
+| `check-e2e-logs.py bibliocraft --strict --shots` | ok |
+| `check-skills.py --notes ports/bibliocraft --strict` | PASS |
+| `check-skills.py --vision …` / `--ci …` / `--cf …` | PASS |
+
+### Changelog (0.2.28)
+
+> 0.2.28 - texture compliance fix for the 0.2.27 PR blocker. Repainted the three
+> Mojang-derived textures with own deterministic art in `tools/gen_content.py`
+> (`typewriter_page.png`, `gold_chain.png`, `fancy_crafter_glass.png`; old shas
+> `382f144d…`, `3694ae06…`, `c5068d89…`; new `fcc54ad7…`, `d46a08aa…`,
+> `d7f20ded…`), added `--check` reproducibility verification, and scanned all 26
+> package textures against vanilla 26.4.1 (zero byte/pixel copies). Also fixed a
+> pre-existing e2e lamp-placement fall race in `place_lamp_at`. Proven hosted
+> (run 51895394887): fmt/tests 126/clippy/package x2 identical 5,026,423 B sha256
+> 440333ef16dd956750907243e954431b7884a9f28a3234353d6305a3957a3996/check/fits,
+> e2e PASS + SELFTEST inverted, SHOT_GATE=PASS 24 frames.
+
+Skills: superpowers/using-superpowers, writing-plans, test-driven-development, systematic-debugging, verification-before-completion; BeautifulRust/rust-best-practices
+
+Visual: screenshots read-open 24 frame(s), sha256 824e9c734971b310cc6c17797d0907dec5953ed6f787b75c9b520676055a4bdf (typewriters), 3eb5c4f5a9e209a7b3b02aa14b712ddadacb76b82590422cbcc51298e41049ad (lanterns, gold chain visible), 6f1d36f9482f74d534f6dc23686880fa106101c983d45538c850034925c1cb6a (fancy-crafter), 4b6a7d549e67926829f587f21bc36689a8c2e12535e43b8f567ccfc8378cf58b (printing-tables, new page item in hotbar), verdict recorded (all 24 frames non-blank 1280x720 renders agreeing with the parsed assertions; the new page, gold chain and crafter glass render as own art; all 24 hashes in shots-51895394887/shots-manifest.txt), PNGs deleted
+
+CI: backend=github (ROUTE_DECISION backend=github kind=full runner_label=ubuntu-24.04; run 51893750625 ladder success e2e failed on the lamp placement race, fixed in place_lamp_at; run 51895394887 green github-ok); single backend: no other backend tried

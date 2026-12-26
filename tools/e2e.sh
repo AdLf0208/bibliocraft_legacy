@@ -1277,8 +1277,12 @@ else
     # Place `item` at x,y,z clicking the one solid neighbour touching it (the
     # floor below for standing, the ceiling above for hanging, a side for wall).
     place_lamp_at() { # x y z item
-        ctl command "tp @s $1.5 $2 $(( $3 + 2 )).5 180 20" >/dev/null
-        ctl wait 4
+        # Stand on the y=79 platform (feet at y=80) even for the y=81 hanging
+        # and wall lamps: teleporting to y=81 leaves the player mid-fall during
+        # the wait, and from above the ceiling stone its bottom face is hidden
+        # by the front face (run 51893750625).
+        ctl command "tp @s $1.5 80 $(( $3 + 2 )).5 180 20" >/dev/null
+        ctl wait 6
         reply=$(ctl place "$1" "$2" "$3" --item "$4" 2>&1) \
             || { echo "place reply: $reply"; fail "cannot place $4 at $1,$2,$3"; }
         ctl wait 30 >/dev/null

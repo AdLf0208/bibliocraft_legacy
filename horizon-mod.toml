@@ -37,7 +37,7 @@ id = "bibliocraft"
 name = "Bibliocraft Legacy"
 # The port's own version, not the original mod's 26.1.2-1.7.1: this is the first
 # publication of the SDK package (there was no `.hnmod` submission to supersede).
-version = "0.2.27"
+version = "0.2.28"
 description = """A port of Bibliocraft Legacy for Horizon. Slice 1 carries the oak bookcase, the oak
 shelf, the black oak seat and the desk bell with their block states (facing and waterlogged, the
 seat's occupied), their shapes transcribed from upstream, their items, self-drop loot, the upstream
